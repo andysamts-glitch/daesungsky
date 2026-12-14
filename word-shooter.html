@@ -1,0 +1,2294 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#05060f">
+<meta name="format-detection" content="telephone=no">
+<title>보카 블래스트 | 대성 SKY</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/press-start-2p@5.3.1/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.3.1/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+<style>
+:root{
+  --bg:#05060f; --panel:#0b0e22; --panel2:#11163a; --ink:#e9ecff; --dim:#8c93c0; --line:#2a3375;
+  --mint:#4ef2b0; --cyan:#5ee7ff; --pink:#ff7ac8; --gold:#ffd166; --red:#ff4d5e; --violet:#a78bfa;
+  --px:'Press Start 2P','Galmuri11',ui-monospace,monospace;
+  --kr:'Galmuri11','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+  --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:var(--bg);overscroll-behavior:none}
+body{color:var(--ink);font-family:var(--kr);word-break:keep-all;overflow-wrap:break-word;-webkit-text-size-adjust:100%;text-size-adjust:100%;
+  -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button{font:inherit;color:inherit}
+[hidden]{display:none!important}
+
+/* ───── 전체 틀 ───── */
+#ws{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;
+  background:
+    radial-gradient(110% 70% at 85% -10%, rgba(92,56,180,.20), transparent 60%),
+    radial-gradient(90% 60% at -10% 110%, rgba(18,130,150,.14), transparent 60%),
+    var(--bg)}
+#game,#fx{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+#game{z-index:1}
+#fx{z-index:7;pointer-events:none}
+#layout{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;
+  padding:var(--sat) var(--sar) 0 var(--sal)}
+#ws.is-title #layout{visibility:hidden}
+
+/* ───── 상단 HUD ───── */
+#top{display:grid;grid-template-columns:1fr auto;grid-template-areas:"l r" "q q";align-items:center;column-gap:8px;padding:8px 10px 0}
+.hud-l{grid-area:l;display:flex;align-items:center;gap:14px;min-width:0}
+.hud-r{grid-area:r;display:flex;align-items:center;gap:7px}
+.lbl{display:block;font-family:var(--px);font-size:8px;color:var(--dim);letter-spacing:1px;margin-bottom:5px}
+.score .val{font-family:var(--px);font-size:15px;color:var(--gold);letter-spacing:1px}
+.combo{min-width:62px;text-align:right;margin-right:3px}
+.combo .val{font-family:var(--px);font-size:13px;color:#4a5182}
+.combo.on .val{color:var(--pink);text-shadow:0 0 8px rgba(255,122,200,.6)}
+.combo.bump .val{animation:bump .28s steps(3)}
+@keyframes bump{0%{transform:scale(1.7)}100%{transform:scale(1)}}
+.hearts{display:flex;align-items:center;gap:5px}
+.heart{width:23px;height:20px;display:inline-block;transition:transform .17s cubic-bezier(.2,1.8,.4,1),filter .17s}
+.heart svg{width:100%;height:100%;display:block}
+.heart.empty .hr,.heart.empty .hd,.heart.empty .hw{fill:#272c4d}
+.heart.inflate{transform:scale(1.85);filter:brightness(1.55) drop-shadow(0 0 7px #ff3b5c)}
+.heart-n{font-family:var(--px);font-size:11px;color:#ff8fa3;margin-left:3px}
+.ibtn{width:38px;height:38px;border:0;background:#121838;display:grid;place-items:center;cursor:pointer;padding:0;margin:2px;
+  box-shadow:0 -2px 0 0 #2f397a,0 2px 0 0 #2f397a,-2px 0 0 0 #2f397a,2px 0 0 0 #2f397a}
+.ibtn svg{width:20px;height:20px;display:block}
+.ibtn:active{transform:translateY(1px);background:#1a2150}
+.ibtn.locked{opacity:.6}
+
+/* ───── 문제(한국어 뜻 또는 영어 정의) ───── */
+#qbar,.qframe{min-width:0}
+#qbar{grid-area:q;padding:14px 0 6px;display:flex;justify-content:center}
+.qframe{position:relative;width:min(100%,780px);text-align:center;padding:16px 14px 12px;background:rgba(8,11,30,.86);
+  box-shadow:0 -3px 0 0 var(--line),0 3px 0 0 var(--line),-3px 0 0 0 var(--line),3px 0 0 0 var(--line)}
+.qtag{position:absolute;top:0;transform:translateY(-55%);font-size:11px;font-weight:700;padding:3px 8px;line-height:1.2}
+.qtag.mode{left:12px;background:var(--mint);color:#06131a;max-width:calc(100% - 110px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qtag.lv{right:12px;background:#1b2250;color:var(--cyan);font-family:var(--px);font-size:9px;padding:4px 8px}
+.qlabel{font-size:12px;color:var(--dim);margin-bottom:7px;letter-spacing:.3px}
+.qtext{font-weight:700;font-size:clamp(22px,4.2vw + 8px,42px);line-height:1.25;color:#fff;white-space:nowrap;overflow:hidden}
+.qframe.pop .qtext{animation:qpop .16s ease-out}
+@keyframes qpop{0%{transform:scale(.95)}100%{transform:scale(1)}}
+.qframe.wait .qtext,.qframe.ready .qtext{color:#59618f}
+.qframe.ready .qtext{font-family:var(--px);font-size:clamp(16px,3vw,24px);letter-spacing:3px}
+.qframe.lock{box-shadow:0 -3px 0 0 var(--mint),0 3px 0 0 var(--mint),-3px 0 0 0 var(--mint),3px 0 0 0 var(--mint)}
+.qframe.lock .qlabel{color:var(--mint)}
+.qframe.reveal{background:rgba(44,6,16,.92);box-shadow:0 -3px 0 0 var(--red),0 3px 0 0 var(--red),-3px 0 0 0 var(--red),3px 0 0 0 var(--red)}
+.qframe.reveal .qlabel{color:#ff9aa7}
+.qtext .ans{color:var(--gold);font-family:var(--mono);margin-right:.45em}
+.qtext .mean{font-size:max(.6em,13px);color:#ffd5dc}
+.qtext.wrap{white-space:normal;line-height:1.3;overflow-y:auto;max-height:min(6.5em,21dvh);overscroll-behavior:contain}
+#ws.compact .qtext.wrap{max-height:2.6em}
+
+/* ───── 게임 무대 / 입력창 ───── */
+#stage{flex:1;min-height:30px;position:relative}
+#inbar{position:relative;padding:6px 12px calc(10px + var(--sab));display:flex;justify-content:center}
+#ws.kb #inbar{padding-bottom:6px}
+.inwrap{position:relative;width:min(100%,470px);display:flex;align-items:center;background:#060918;
+  box-shadow:0 -3px 0 0 #27306a,0 3px 0 0 #27306a,-3px 0 0 0 #27306a,3px 0 0 0 #27306a}
+.inwrap:focus-within{box-shadow:0 -3px 0 0 var(--cyan),0 3px 0 0 var(--cyan),-3px 0 0 0 var(--cyan),3px 0 0 0 var(--cyan)}
+.inwrap .pr{font-family:var(--px);font-size:12px;color:var(--mint);padding:0 2px 0 13px;animation:blink 1s steps(2) infinite}
+#answer{flex:1;min-width:0;height:46px;border:0;outline:0;background:transparent;color:#fff;font-family:var(--mono);font-weight:700;
+  font-size:21px;letter-spacing:1px;padding:0 12px 0 8px;caret-color:var(--mint);-webkit-user-select:text;user-select:text;border-radius:0;
+  -webkit-appearance:none;appearance:none;text-transform:none}
+#answer::placeholder{color:#4a527f;font-family:var(--kr);font-weight:400;font-size:15px;letter-spacing:0}
+.inwrap.bad{animation:shake .34s linear;box-shadow:0 -3px 0 0 var(--red),0 3px 0 0 var(--red),-3px 0 0 0 var(--red),3px 0 0 0 var(--red)}
+.inwrap.good{box-shadow:0 -3px 0 0 var(--mint),0 3px 0 0 var(--mint),-3px 0 0 0 var(--mint),3px 0 0 0 var(--mint)}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+#kbHint{display:none;position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);white-space:nowrap;font-size:13px;font-weight:700;
+  color:#06131a;background:var(--cyan);padding:7px 11px;pointer-events:none;animation:blink 1.2s steps(2) infinite}
+#ws.needkb #kbHint{display:block}
+
+/* 짧은 화면(스마트폰 자판이 올라온 상태 등) */
+#ws.short #top{padding-top:6px}
+#ws.short .lbl{margin-bottom:3px}
+#ws.short #qbar{padding:12px 0 4px}
+#ws.short .qframe{padding:11px 10px 8px}
+#ws.short .qlabel{display:none}
+#ws.short .qtext{font-size:clamp(20px,5.6vw,32px)}
+#ws.short #answer{height:42px;font-size:19px}
+/* 가로로 길고 낮은 화면(가로 모드 + 자판) */
+#ws.compact #top{grid-template-columns:auto 1fr auto;grid-template-areas:"l q r";padding:4px 8px 0;column-gap:10px}
+#ws.compact #qbar{padding:6px 0 0}
+#ws.compact .qframe{padding:7px 8px 5px}
+#ws.compact .qtag{font-size:9px;padding:2px 5px}
+#ws.compact .qtext{font-size:19px}
+#ws.compact .lbl{display:none}
+#ws.compact .ibtn{width:30px;height:30px}
+#ws.compact .ibtn svg{width:16px;height:16px}
+#ws.compact .score .val{font-size:12px}
+#ws.compact .heart{width:18px;height:16px}
+#ws.compact #answer{height:34px;font-size:17px}
+#ws.compact #inbar{padding:3px 10px 4px}
+@media (max-width:420px){
+  #top{padding:7px 7px 0}
+  .hud-l{gap:9px}
+  .hud-r{gap:3px}
+  .score .val{font-size:12px}
+  .combo{min-width:44px}
+  .combo .val{font-size:11px}
+  .ibtn{width:33px;height:33px}
+  .ibtn svg{width:17px;height:17px}
+  .heart{width:20px;height:17px}
+  .hearts{gap:3px}
+}
+
+/* ───── 공통 연출 ───── */
+@keyframes blink{0%{opacity:1}100%{opacity:.25}}
+.blink{animation:blink .8s steps(2) infinite;font-style:normal}
+#countdown{position:absolute;left:0;right:0;top:44%;z-index:8;text-align:center;font-family:var(--px);
+  font-size:clamp(40px,12vw,96px);color:#fff;text-shadow:4px 4px 0 #ff7ac8,8px 8px 0 #3b1d6e;pointer-events:none;opacity:0;transform:translateY(-50%)}
+#countdown.show{animation:cd .6s ease-out forwards}
+#countdown.go{color:var(--mint);text-shadow:4px 4px 0 #0e7f68,8px 8px 0 #3b1d6e;animation:cd .75s ease-out forwards}
+@keyframes cd{0%{transform:translateY(-50%) scale(2.3);opacity:0}25%{transform:translateY(-50%) scale(1);opacity:1}78%{opacity:1}100%{transform:translateY(-50%) scale(.9);opacity:0}}
+#goText{position:absolute;left:0;right:0;top:42%;z-index:9;text-align:center;font-family:var(--px);font-size:clamp(30px,9vw,76px);
+  color:var(--red);text-shadow:4px 4px 0 #5a0d1a,8px 8px 0 #000;display:none;pointer-events:none;transform:translateY(-50%)}
+#goText.show{display:block;animation:godrop .9s cubic-bezier(.2,1.45,.4,1)}
+#goText.cleared,.go-title.cleared{color:var(--mint);text-shadow:3px 3px 0 #075246}
+@keyframes godrop{0%{transform:translateY(-260%);opacity:0}55%{opacity:1}100%{transform:translateY(-50%)}}
+#toast{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);z-index:8;font-family:var(--px);font-size:15px;color:var(--gold);
+  text-shadow:3px 3px 0 #000;opacity:0;pointer-events:none;white-space:nowrap;text-align:center}
+#toast.kr{font-family:var(--kr);font-weight:700;font-size:15px;color:#fff;background:rgba(11,14,34,.94);padding:10px 14px;text-shadow:none;
+  white-space:normal;max-width:88%;width:max-content;box-shadow:0 -3px 0 0 var(--cyan),0 3px 0 0 var(--cyan),-3px 0 0 0 var(--cyan),3px 0 0 0 var(--cyan)}
+#toast.show{animation:toast 1.7s ease-out forwards}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,-30%) scale(.8)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-65%)}}
+#flash{position:absolute;inset:0;z-index:6;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px 24px rgba(255,40,70,.7)}
+#flash.on{animation:flash .55s ease-out}
+@keyframes flash{0%{opacity:1}100%{opacity:0}}
+
+/* ───── 오버레이(시작/일시정지/설정/순위/결과) ───── */
+.overlay{position:absolute;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  background:rgba(3,4,14,.76);padding:calc(16px + var(--sat)) calc(12px + var(--sar)) calc(16px + var(--sab)) calc(12px + var(--sal))}
+.overlay.show{display:flex}
+#pauseModal{z-index:21} #settingsModal{z-index:23} #rankModal{z-index:24}
+.overlay.lite{background:rgba(3,4,14,.52)}
+.panel{margin:auto 0;width:min(100%,560px);background:var(--panel);padding:22px 18px 18px;position:relative;flex:none;
+  box-shadow:0 -4px 0 0 var(--line),0 4px 0 0 var(--line),-4px 0 0 0 var(--line),4px 0 0 0 var(--line)}
+.panel.sm{width:min(100%,420px)}
+.ptitle{margin:0 0 12px;font-family:var(--px);font-size:16px;color:var(--cyan);text-align:center;line-height:1.5;font-weight:400}
+.ptitle small{display:block;font-family:var(--kr);font-size:13px;color:var(--dim);margin-top:4px;font-weight:700}
+.ptitle.gold{color:var(--gold)}
+.pnote{font-size:13px;color:var(--dim);line-height:1.6;text-align:center;margin:0 0 6px}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.col{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.btn{--c:var(--mint);--d:#0e7f68;--t:#061317;--ol:rgba(255,255,255,.85);border:0;cursor:pointer;background:var(--c);color:var(--t);
+  font-family:var(--kr);font-weight:700;font-size:16px;padding:12px 20px;min-height:46px;margin:3px;line-height:1.2;
+  box-shadow:inset 0 -4px 0 var(--d),0 -3px 0 0 var(--ol),0 3px 0 0 var(--ol),-3px 0 0 0 var(--ol),3px 0 0 0 var(--ol)}
+.btn:hover{filter:brightness(1.08)}
+.btn:active{transform:translateY(2px);box-shadow:inset 0 -2px 0 var(--d),0 -3px 0 0 var(--ol),0 3px 0 0 var(--ol),-3px 0 0 0 var(--ol),3px 0 0 0 var(--ol)}
+.btn.ghost{--c:#141a3e;--d:#0b0f27;--t:var(--ink);--ol:#3a4382}
+.btn.gold{--c:var(--gold);--d:#b8860b}
+.btn.pink{--c:var(--pink);--d:#b3407f}
+.btn.sm{font-size:13px;padding:8px 14px;min-height:36px}
+.btn svg{width:15px;height:15px;vertical-align:-2px;margin-right:6px}
+
+/* 시작 화면 */
+.title-panel{background:transparent;box-shadow:none;width:min(100%,720px);text-align:center;padding:6px 4px}
+.logo{font-family:var(--px);line-height:1.12;display:flex;flex-direction:column;align-items:center;gap:8px;margin:8px 0 6px}
+.logo span{display:block;font-size:56px;letter-spacing:0}
+@media(max-width:560px){.logo span{font-size:36px}}
+.logo .l1{color:var(--mint);text-shadow:3px 3px 0 #0e7f68,6px 6px 0 #ff7ac8,9px 9px 0 #2c1460}
+.logo .l2{color:var(--cyan);text-shadow:3px 3px 0 #127c8f,6px 6px 0 #ffd166,9px 9px 0 #2c1460}
+.subtitle{font-size:14px;color:#b7bde6;margin:10px 0 4px;font-weight:700}
+.press{font-family:var(--px);font-size:10px;color:#fff;margin:16px 0 10px;letter-spacing:1px}
+.books{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0 0;padding:3px}
+.bk{border:0;cursor:pointer;background:#141a3e;color:var(--ink);font-family:var(--kr);font-weight:700;font-size:14px;padding:7px 11px;min-height:38px;
+  box-shadow:0 -3px 0 0 #3a4382,0 3px 0 0 #3a4382,-3px 0 0 0 #3a4382,3px 0 0 0 #3a4382}
+.bk.on{background:var(--cyan);color:#06131a;box-shadow:0 -3px 0 0 #fff,0 3px 0 0 #fff,-3px 0 0 0 #fff,3px 0 0 0 #fff}
+.bookbox{width:min(100%,520px);margin:12px auto 0;padding:0 3px}
+.bookrow{display:flex;gap:10px}
+.bookrow>*{flex:1 1 0;min-width:0}
+.bookbox select,.bookbox input,.tfield input{height:44px;font-size:16px;font-family:var(--kr);font-weight:700;background:#070a1c;color:#fff;border:0;
+  box-shadow:0 0 0 3px #2c3470;padding:0 10px;outline:0;border-radius:0;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text}
+.bookbox select{background-image:linear-gradient(45deg,transparent 50%,#8c93c0 50%),linear-gradient(135deg,#8c93c0 50%,transparent 50%);
+  background-position:calc(100% - 17px) 19px,calc(100% - 12px) 19px;background-size:5px 5px;background-repeat:no-repeat;padding-right:28px}
+.bookbox select:disabled{opacity:.5}
+.bookbox select:focus,.bookbox input:focus,.tfield input:focus{box-shadow:0 0 0 3px var(--cyan)}
+.bookmsg{min-height:18px;margin:10px auto 0;max-width:520px;font-size:13px;line-height:1.5;color:var(--dim);font-weight:700}
+.bookmsg.ok{color:var(--mint)}
+.bookmsg.err{color:#ff8a98}
+.tfield{display:flex;align-items:center;gap:10px;width:min(100%,520px);margin:10px auto 0;padding:0 3px}
+.tfield span{font-weight:700;flex:none;font-size:15px}
+.tfield input{flex:1;min-width:0}
+.startbtn{margin-top:12px;font-size:19px;min-height:52px;padding:12px 34px}
+.startbtn:disabled{opacity:.6;cursor:default}
+.title-foot{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+.bests{font-size:13px;color:var(--dim)}
+.bests b{font-family:var(--px);font-size:11px;color:var(--gold);margin-left:4px}
+.howto{margin:14px auto 0;font-size:13px;line-height:1.7;color:#aab0da;max-width:520px}
+.howto b{color:var(--cyan)}
+
+/* 명예의 전당(오늘·이번 주·이달의 승자) */
+.hof{width:100%;text-align:center;margin:18px 0 10px;padding:16px 12px 12px;background:rgba(10,13,34,.92);position:relative;
+  box-shadow:0 -3px 0 0 #6b5310,0 3px 0 0 #6b5310,-3px 0 0 0 #6b5310,3px 0 0 0 #6b5310}
+.hof-head{font-family:var(--px);font-size:12px;color:var(--gold);letter-spacing:1px;text-shadow:2px 2px 0 #4a2a00}
+.hof-note{font-size:11px;color:var(--dim);margin:6px 0 12px}
+.hof-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:3px}
+.hof-card{--c:var(--cyan);background:#0c1230;padding:11px 5px 10px;text-align:center;min-width:0;
+  box-shadow:0 -3px 0 0 var(--c),0 3px 0 0 var(--c),-3px 0 0 0 var(--c),3px 0 0 0 var(--c)}
+.hof-card.week{--c:var(--pink)}
+.hof-card.month{--c:var(--gold)}
+.hof-period{font-size:12px;font-weight:700;color:var(--c)}
+.hof-crown{width:30px;height:18px;margin:8px auto 4px;animation:bob 1.2s steps(2) infinite}
+.hof-crown svg{width:100%;height:100%;display:block}
+@keyframes bob{0%{transform:translateY(0)}100%{transform:translateY(-3px)}}
+.hof-name{font-size:19px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hof-name.none{font-size:13px;color:var(--dim);padding:3px 0}
+.hof-score{font-family:var(--px);font-size:12px;color:var(--c);margin-top:7px}
+.hof .btn{margin-top:14px}
+
+/* 이름 입력 */
+.rules{margin:4px 0 0;padding:12px 14px;background:#0e1330;list-style:none;font-size:13px;line-height:1.8;color:#c8cdf0}
+.rules li::before{content:'▸ ';color:var(--gold)}
+.field{display:flex;align-items:center;gap:10px;margin:16px 0 6px}
+.field span{font-weight:700;flex:none}
+.field input{flex:1;min-width:0;height:48px;font-size:18px;font-family:var(--kr);font-weight:700;background:#070a1c;color:#fff;border:0;
+  box-shadow:0 0 0 3px #2c3470;padding:0 12px;outline:0;-webkit-user-select:text;user-select:text;border-radius:0;-webkit-appearance:none}
+.field input:focus{box-shadow:0 0 0 3px var(--gold)}
+.hint{font-size:12px;color:var(--dim);line-height:1.6}
+.err{font-size:13px;color:#ff8a98;min-height:18px;margin-top:4px;font-weight:700}
+
+/* 설정 */
+.set-row{padding:13px 2px;border-bottom:2px dashed #1f2550}
+.set-row:last-of-type{border-bottom:0}
+.set-head{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:15px;margin-bottom:8px;gap:8px}
+.set-head b{font-family:var(--px);font-size:11px;color:var(--cyan);font-weight:400;white-space:nowrap}
+.set-sub{font-size:12px;color:var(--dim);margin-top:6px}
+.set-scale{display:flex;justify-content:space-between;font-size:11px;color:#5d6596}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:0;cursor:pointer}
+input[type=range]:focus{outline:none}
+input[type=range]::-webkit-slider-runnable-track{height:8px;background:#1d2350;box-shadow:0 0 0 2px #2c3470}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-7px;background:var(--mint);border:0;box-shadow:inset 0 -3px 0 #0e7f68,0 0 0 2px #fff}
+input[type=range]::-moz-range-track{height:8px;background:#1d2350;box-shadow:0 0 0 2px #2c3470;border:0}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;background:var(--mint);border:0;border-radius:0;box-shadow:inset 0 -3px 0 #0e7f68,0 0 0 2px #fff}
+input[type=range]:disabled{opacity:.35;cursor:default}
+.tog{display:flex;align-items:center;gap:12px;cursor:pointer;font-size:15px;font-weight:700;line-height:1.4}
+.tog small{display:block;font-size:11px;color:var(--dim);font-weight:400}
+.tog input{-webkit-appearance:none;appearance:none;width:48px;height:26px;background:#1d2350;position:relative;flex:none;cursor:pointer;margin:0;
+  box-shadow:0 0 0 2px #2c3470}
+.tog input::after{content:'';position:absolute;top:4px;left:4px;width:18px;height:18px;background:#6b73a8;transition:left .12s steps(2)}
+.tog input:checked{background:#0e5f4e}
+.tog input:checked::after{left:26px;background:var(--mint)}
+.set-row .tog + input[type=range]{margin-top:10px}
+
+/* 순위표 */
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:3px}
+.tab{border:0;cursor:pointer;background:#141a3e;color:var(--ink);font-family:var(--kr);font-weight:700;font-size:15px;padding:10px 4px;
+  box-shadow:0 -3px 0 0 #3a4382,0 3px 0 0 #3a4382,-3px 0 0 0 #3a4382,3px 0 0 0 #3a4382}
+.tab.on{background:var(--cyan);color:#06131a;box-shadow:0 -3px 0 0 #fff,0 3px 0 0 #fff,-3px 0 0 0 #fff,3px 0 0 0 #fff}
+.rank-range{text-align:center;font-size:13px;color:var(--dim);margin:14px 0 4px;font-weight:700}
+.rank-list{list-style:none;margin:8px 0 0;padding:0}
+.rank-row{display:grid;grid-template-columns:46px 1fr auto;align-items:center;gap:10px;padding:9px 12px;margin:5px 0;background:#0e1330}
+.rank-row .rk{font-family:var(--px);font-size:12px;color:var(--dim)}
+.rank-row .nm{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank-row .nm em{font-style:normal;font-size:10px;background:var(--pink);color:#1a0612;padding:2px 5px;margin-left:6px;vertical-align:2px}
+.rank-row .sc{font-family:var(--px);font-size:12px;color:var(--cyan)}
+.rank-row.r1{background:linear-gradient(90deg,#3d2c02,#0e1330 75%)}
+.rank-row.r1 .rk,.rank-row.r1 .sc{color:var(--gold)}
+.rank-row.r2{background:linear-gradient(90deg,#26304f,#0e1330 75%)}
+.rank-row.r2 .rk{color:#dfe6ff}
+.rank-row.r3{background:linear-gradient(90deg,#3a2213,#0e1330 75%)}
+.rank-row.r3 .rk{color:#ffab73}
+.rank-row.me{box-shadow:0 0 0 2px var(--pink)}
+.rank-empty{text-align:center;color:var(--dim);padding:22px 0;font-size:14px}
+.rank-foot{font-size:11px;color:var(--dim);line-height:1.7;margin-top:12px;text-align:center}
+
+/* 결과 화면 */
+.go-title{margin:2px 0 6px;font-family:var(--px);font-size:clamp(20px,6vw,30px);color:var(--red);text-align:center;font-weight:400;text-shadow:3px 3px 0 #5a0d1a}
+.chip{display:block;width:max-content;margin:0 auto 12px;font-size:12px;font-weight:700;padding:4px 10px;background:var(--mint);color:#06131a}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stats div{background:#0e1330;padding:10px 4px;text-align:center}
+.stats span{display:block;font-size:12px;color:var(--dim);font-weight:700;margin-bottom:8px}
+.stats b{font-family:var(--px);font-size:14px;color:#fff;font-weight:400}
+.stats .big b{color:var(--gold);font-size:16px}
+.newrec{display:none;text-align:center;margin:12px 0 0;font-family:var(--px);font-size:12px;color:var(--gold);animation:blink .5s steps(2) infinite}
+.newrec.show{display:block}
+.rankres{margin:14px 0 0;padding:12px;background:#0e1330;text-align:center;font-size:14px;line-height:1.75;font-weight:700}
+.rankres .win{color:var(--gold)}
+.rankres .muted{color:var(--dim);font-weight:400;font-size:12px}
+.rankres .rk{color:var(--cyan);font-family:var(--px);font-size:11px}
+.wrongs h4{margin:16px 0 8px;font-size:14px;color:#ff9aa7}
+.wrongs ul{list-style:none;margin:0;padding:0;max-height:200px;overflow-y:auto}
+.wrongs li{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;background:#160d22;margin:4px 0;font-size:14px}
+.wrongs li b{font-family:var(--mono);color:var(--gold);font-size:15px}
+.wrongs li span{color:#e7d9ff;text-align:right}
+.wrongs .none{color:var(--mint);background:transparent;justify-content:center}
+@media (max-width:420px){
+  .panel{padding:20px 13px 16px}
+  .hof-cards{gap:9px}
+  .hof-name{font-size:16px}
+  .hof-score{font-size:10px}
+  .hof-period{font-size:11px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .bk{font-size:13px;padding:7px 9px}
+  .bookrow{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+  .bookrow>*{width:100%}
+}
+@media (max-width:560px){
+  .books{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+  .bk{grid-column:span 2;min-width:0;padding:7px 2px}
+  .bk:nth-child(n+4){grid-column:span 3}
+  .title-panel{padding:8px 6px 16px}
+}
+.bookbox.all .bookrow{display:grid;grid-template-columns:minmax(0,1fr)}
+.bookbox.all #daySel{display:none}
+.bookbox.all #pwInput{width:100%;box-sizing:border-box}
+@media(max-width:380px){.bk{font-size:12px}}
+</style>
+</head>
+<body>
+<div id="ws" class="is-title">
+  <canvas id="game"></canvas>
+
+  <div id="layout">
+    <div id="top">
+      <div class="hud-l">
+        <div class="score"><span class="lbl">SCORE</span><span class="val" id="scoreVal">000000</span></div>
+        <div class="hearts" id="hearts" aria-label="남은 하트"></div>
+      </div>
+      <div class="hud-r">
+        <div class="combo" id="comboBox"><span class="lbl">COMBO</span><span class="val" id="comboVal">-</span></div>
+        <button class="ibtn keep" id="btnPause" data-act="pause" tabindex="-1" aria-label="일시정지"></button>
+        <button class="ibtn keep" id="btnMute" data-act="mute" tabindex="-1" aria-label="효과음 켜기/끄기"></button>
+        <button class="ibtn keep" id="btnSettings" data-act="settings" tabindex="-1" aria-label="설정"></button>
+      </div>
+      <section id="qbar">
+        <div class="qframe" id="qframe">
+          <span class="qtag mode" id="modeTag">TOEFL 전체</span>
+          <span class="qtag lv" id="lvTag" aria-label="맞힌 단어 수"></span>
+          <div class="qlabel" id="qLabel">이 뜻의 영어 단어를 입력하세요</div>
+          <div class="qtext" id="qText" aria-live="polite">READY</div>
+        </div>
+      </section>
+    </div>
+    <div id="stage"></div>
+    <div id="inbar">
+      <div id="kbHint">⌨ 화면을 터치하면 자판이 올라와요</div>
+      <div class="inwrap" id="inwrap">
+        <span class="pr">&gt;</span>
+        <input id="answer" type="text" lang="en" inputmode="email" enterkeyhint="enter" maxlength="40"
+               autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"
+               data-lpignore="true" data-form-type="other" placeholder="영어 단어 입력" aria-label="정답 영어 단어 입력">
+      </div>
+    </div>
+  </div>
+
+  <div id="flash"></div>
+  <canvas id="fx"></canvas>
+  <div id="countdown"></div>
+  <div id="goText">GAME OVER</div>
+  <div id="toast"></div>
+
+  <!-- 시작 화면 -->
+  <div class="overlay show lite" id="titleScreen">
+    <div class="panel title-panel">
+      <div class="logo" aria-label="VOCA BLAST"><span class="l1">VOCA</span><span class="l2">BLAST</span></div>
+      <div class="subtitle">보카 블래스트 · 영어 단어 타자 게임</div>
+
+      <section class="hof" id="titleHof">
+        <div class="hof-head"><i class="blink">★</i> HALL OF FAME <i class="blink">★</i></div>
+        <div class="hof-note">이 기기 기준 · 한 게임 최고 점수 · 일본 시간(JST)</div>
+        <div class="hof-cards"></div>
+        <button class="btn sm gold" data-act="ranking">전체 순위 보기</button>
+      </section>
+
+      <div class="books" id="bookTabs" role="group" aria-label="단어장 선택">
+        <button class="bk on" data-act="book" data-book="toefl-all">TOEFL 전체</button>
+        <button class="bk" data-act="book" data-book="toefl">TOEFL Day별</button>
+        <button class="bk" data-act="book" data-book="sat">SAT</button>
+        <button class="bk" data-act="book" data-book="mid">중등 내신</button>
+        <button class="bk" data-act="book" data-book="high">고등 내신</button>
+      </div>
+      <div class="bookbox all" id="bookOnline">
+        <div class="bookrow">
+          <select id="daySel" aria-label="Day 또는 단원 선택" disabled><option value="">Day / 단원 선택</option></select>
+          <input id="pwInput" type="password" placeholder="비밀번호" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" aria-label="단어장 비밀번호">
+        </div>
+      </div>
+      <div class="bookmsg" id="bookMsg">비밀번호를 입력해 주세요.</div>
+      <label class="tfield"><span>이름</span>
+        <input id="nameInput" type="text" maxlength="10" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"
+               enterkeyhint="go" placeholder="예: 김민준" aria-label="이름 (최대 10글자)"></label>
+      <div class="hint">순위표에는 앞 두 글자만 보여요. · 순위는 이 기기 기준이에요.</div>
+      <div class="err" id="nameErr"></div>
+      <button class="btn gold startbtn" id="startBtn" data-act="start">▶ 게임 시작</button>
+      <div class="title-foot">
+        <button class="btn sm ghost" type="button" data-act="games">게임 목록</button>
+        <button class="btn sm ghost" data-act="settings" id="titleSettingsBtn">설정</button>
+        <div class="bests">최고 점수<b id="bestP">0</b></div>
+      </div>
+      <div class="howto">위에 나온 <b>한국어 뜻이나 영어 정의</b>에 맞는 영어 단어를 타이핑하면 <b>엔터 없이 자동 발사!</b><br>
+        틀린 단어 + Enter, 또는 정답 단어가 바닥에 닿으면 하트 −1</div>
+    </div>
+  </div>
+
+  <!-- 일시정지 -->
+  <div class="overlay" id="pauseModal">
+    <div class="panel sm">
+      <h3 class="ptitle">PAUSED</h3>
+      <p class="pnote" id="pauseMsg"></p>
+      <div class="col">
+        <button class="btn keep" data-act="resume">▶ 계속하기</button>
+        <button class="btn ghost keep" data-act="settings" id="pauseSettingsBtn">설정</button>
+        <button class="btn ghost" data-act="home">처음 화면으로</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 설정 -->
+  <div class="overlay" id="settingsModal">
+    <div class="panel">
+      <h3 class="ptitle">SETTINGS<small>바꾸면 자동 저장돼요</small></h3>
+      <p class="pnote">직접 플레이하면서 알맞은 난이도를 찾아보세요.<br>어떤 설정으로 플레이해도 순위에 반영돼요.</p>
+      <div class="set-row">
+        <div class="set-head"><span>단어 낙하 속도</span><b id="v_fall"></b></div>
+        <input type="range" id="s_fall" min="1" max="10" step="1" aria-label="단어 낙하 속도">
+        <div class="set-scale"><span>느리게</span><span>빠르게</span></div>
+        <div class="set-sub" id="d_fall"></div>
+      </div>
+      <div class="set-row">
+        <div class="set-head"><span>동시에 보이는 단어 수</span><b id="v_count"></b></div>
+        <label class="tog"><input type="checkbox" id="s_countAuto"><span>기기별 자동<small id="autoCounts"></small></span></label>
+        <input type="range" id="s_count" min="4" max="20" step="1" aria-label="동시에 보이는 단어 수">
+        <div class="set-sub" id="d_count"></div>
+      </div>
+      <div class="set-row">
+        <div class="set-head"><span>유도탄 이동 속도</span><b id="v_missile"></b></div>
+        <input type="range" id="s_missile" min="1" max="10" step="1" aria-label="유도탄 이동 속도">
+        <div class="set-scale"><span>느리게</span><span>빠르게</span></div>
+        <div class="set-sub" id="d_missile"></div>
+      </div>
+      <div class="set-row">
+        <div class="set-head"><span>하트 개수</span><b id="v_hearts"></b></div>
+        <input type="range" id="s_hearts" min="1" max="10" step="1" aria-label="하트 개수">
+        <div class="set-sub" id="d_hearts"></div>
+      </div>
+      <div class="set-row"><label class="tog"><input type="checkbox" id="s_sound"><span>효과음</span></label></div>
+      <div class="set-row"><label class="tog"><input type="checkbox" id="s_auto"><span>난이도 자동 상승<small id="speedSteps"></small></span></label></div>
+      <div class="row"><button class="btn ghost keep" data-act="settingsReset">설정 초기화</button><button class="btn keep" data-act="settingsClose">닫기</button></div>
+    </div>
+  </div>
+
+  <!-- 전체 순위 -->
+  <div class="overlay" id="rankModal">
+    <div class="panel">
+      <h3 class="ptitle gold">RANKING<small>기간별 TOP 10</small></h3>
+      <div class="tabs">
+        <button class="tab" data-act="rankTab" data-period="day">오늘</button>
+        <button class="tab" data-act="rankTab" data-period="week">이번 주</button>
+        <button class="tab" data-act="rankTab" data-period="month">이달</button>
+      </div>
+      <div class="rank-range" id="rankRange"></div>
+      <ol class="rank-list" id="rankList"></ol>
+      <div class="rank-foot">일본 시간 기준 · 오늘은 매일 0시, 이번 주는 월요일 0시, 이달은 매월 1일 0시에 새로 시작<br>
+        이 기기 기준 · 한 게임에서 얻은 최고 점수 · 학생마다 최고 기록 하나만 반영</div>
+      <div class="row"><button class="btn" data-act="rankClose">닫기</button></div>
+    </div>
+  </div>
+
+  <!-- 게임 결과 -->
+  <div class="overlay" id="overScreen">
+    <div class="panel">
+      <h2 class="go-title">GAME OVER</h2>
+      <div class="chip" id="overMode">TOEFL 전체</div>
+      <div class="stats">
+        <div class="big"><span>최종 점수</span><b id="stScore">0</b></div>
+        <div><span>정답 수</span><b id="stCorrect">0</b></div>
+        <div><span>최고 콤보</span><b id="stCombo">0</b></div>
+        <div><span>최고 점수</span><b id="stBest">0</b></div>
+      </div>
+      <div class="newrec" id="newRec">★ NEW RECORD! ★</div>
+      <div class="rankres" id="rankRes"></div>
+      <section class="hof" id="overHof">
+        <div class="hof-head"><i class="blink">★</i> HALL OF FAME <i class="blink">★</i></div>
+        <div class="hof-note">이 기기 기준 · 한 게임 최고 점수 · 일본 시간(JST)</div>
+        <div class="hof-cards"></div>
+        <button class="btn sm gold" data-act="ranking">전체 순위 보기</button>
+      </section>
+      <section class="wrongs"><h4>틀린 단어 <span id="wrongN"></span></h4><ul id="wrongList"></ul></section>
+      <div class="row"><button class="btn" data-act="retry">다시 하기</button><button class="btn ghost" data-act="home">처음 화면</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- 기존 단어 시험과 동일한 단어장 서버 -->
+<script>
+const endpoint = "https://script.google.com/macros/s/AKfycbxLRohgJOLdKADjTIj_BVPrKtZb2LuQCK_qOQjkqfJFSmvEWgjKIqyFkphxbkAopSWyVw/exec";
+</script>
+
+<!-- =====================================================================
+     [2] 순위 시스템 모듈 (게임 로직과 분리)
+     - RankingRules  : 기간 계산(일본 시간), 이름 가리기, 학생별 최고 기록 1개 등 규칙
+     - RankingService: 순위 불러오기/저장하기
+         ★ 표시가 있는 fetchRecords(), submitScore() 두 함수만 서버 호출로 바꾸면
+           외부 서버의 순위를 불러오고 저장할 수 있습니다. (둘 다 Promise를 돌려줌)
+     - 현재: 이 기기(localStorage)에 저장된 기록만 사용 (예시 데이터 없음)
+     ===================================================================== -->
+<script>
+/* 자동 단어 수 / 난이도 상승 기준 */
+const AUTO_COUNTS = { desktop: 10, tablet: 8, phone: 6 };
+const HITS_PER_LEVEL = 5;
+const RULES_VERSION = 'single-v1';
+
+const RankingRules = (() => {
+  const JST = 9 * 60 * 60 * 1000;          // 일본 시간 = UTC+9 (서머타임 없음)
+  const DAY = 24 * 60 * 60 * 1000;
+  const WD = ['일', '월', '화', '수', '목', '금', '토'];
+  const pad = (n) => String(n).padStart(2, '0');
+  const jst = (ms) => { const d = new Date(ms + JST); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: d.getUTCDay() }; };
+
+  /* 기간 시작 시각(ms). day: 매일 0시 / week: 월요일 0시 / month: 매월 1일 0시 (모두 일본 시간) */
+  function periodStart(period, now = Date.now()) {
+    const p = jst(now);
+    if (period === 'month') return Date.UTC(p.y, p.m, 1) - JST;
+    if (period === 'week') return Date.UTC(p.y, p.m, p.d - ((p.wd + 6) % 7)) - JST;
+    return Date.UTC(p.y, p.m, p.d) - JST;
+  }
+  function periodEnd(period, now = Date.now()) {
+    const s = periodStart(period, now);
+    if (period === 'month') { const p = jst(s); return Date.UTC(p.y, p.m + 1, 1) - JST; }
+    return s + (period === 'week' ? 7 : 1) * DAY;
+  }
+  function periodKey(period, now = Date.now()) {
+    const p = jst(periodStart(period, now));
+    return period === 'month' ? `month:${p.y}-${pad(p.m + 1)}` : `${period}:${p.y}-${pad(p.m + 1)}-${pad(p.d)}`;
+  }
+  function periodLabel(period, now = Date.now()) {
+    const s = jst(periodStart(period, now));
+    if (period === 'month') return `${s.y}년 ${s.m + 1}월`;
+    if (period === 'week') {
+      const e = jst(periodEnd(period, now) - 1);
+      return `${s.m + 1}월 ${s.d}일(${WD[s.wd]}) ~ ${e.m + 1}월 ${e.d}일(${WD[e.wd]})`;
+    }
+    return `${s.y}년 ${s.m + 1}월 ${s.d}일 (${WD[s.wd]})`;
+  }
+  /* 이름 가리기: 앞 두 글자 + 별표 (즌다민 → 즌다*). 두 글자 이하 이름은 첫 글자만 보여 줌 (민수 → 민*) */
+  function maskName(name) {
+    const ch = Array.from(String(name || '').trim());
+    if (!ch.length) return '***';
+    return ch.length >= 3 ? ch.slice(0, 2).join('') + '*' : ch[0] + '*';
+  }
+  /* 같은 학생 구분: 서버 연동 후에는 studentId(로그인 아이디)를 쓰고, 체험판에서는 이름으로 구분 */
+  function studentKey(rec) {
+    if (rec && rec.studentId) return 'id:' + rec.studentId;
+    return 'name:' + String((rec && rec.name) || '').trim().toLowerCase().replace(/\s+/g, '');
+  }
+  /* 학생마다 최고 기록 하나만 남김 (점수가 같으면 먼저 세운 기록) */
+  function bestPerStudent(records) {
+    const map = new Map();
+    for (const r of records) {
+      const k = studentKey(r), cur = map.get(k);
+      if (!cur || r.score > cur.score || (r.score === cur.score && Date.parse(r.playedAt) < Date.parse(cur.playedAt))) map.set(k, r);
+    }
+    return [...map.values()];
+  }
+  function inPeriod(rec, period, now) {
+    const t = Date.parse(rec.playedAt);
+    return t >= periodStart(period, now) && t < periodEnd(period, now);
+  }
+  function sortedBest(records, period, now) {
+    return bestPerStudent(records.filter((r) => inPeriod(r, period, now)))
+      .sort((a, b) => b.score - a.score || Date.parse(a.playedAt) - Date.parse(b.playedAt));
+  }
+  /* 기간별 순위표 (화면에는 가린 이름만 전달) */
+  function leaderboard(records, period, now = Date.now(), limit = 10) {
+    return sortedBest(records, period, now).slice(0, limit).map((r, i) => ({
+      rank: i + 1, key: studentKey(r), name: maskName(r.name), score: r.score,
+      correct: r.correct, maxCombo: r.maxCombo, playedAt: r.playedAt
+    }));
+  }
+  function rankOf(records, period, key, now = Date.now()) {
+    const list = sortedBest(records, period, now);
+    const i = list.findIndex((r) => studentKey(r) === key);
+    return i < 0 ? null : { rank: i + 1, score: list[i].score, total: list.length };
+  }
+  return { JST_OFFSET_MS: JST, periodStart, periodEnd, periodKey, periodLabel, maskName, studentKey, bestPerStudent, leaderboard, rankOf };
+})();
+
+const RankingService = (() => {
+  const LOCAL_KEY = 'wordShooter.rankedRecords.v1';
+  function loadLocal() {
+    try {
+      const v = JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]');
+      return Array.isArray(v) ? v.filter((r) => r && !r.demo && isFinite(r.score) && isFinite(Date.parse(r.playedAt)) && String(r.name || '').trim()) : [];
+    } catch (e) { return []; }
+  }
+  function saveLocal(list) {
+    // 이번 주·이번 달 순위에 쓰이는 기록만 남긴다 (오래된 기록 정리)
+    const since = Math.min(RankingRules.periodStart('week'), RankingRules.periodStart('month'));
+    const keep = list.filter((r) => Date.parse(r.playedAt) >= since).slice(-1500);
+    try { localStorage.setItem(LOCAL_KEY, JSON.stringify(keep)); return true; } catch (e) { return false; }
+  }
+
+  /* ★ [서버 연동 시 교체 1] 이번 달 순위 기록 불러오기
+     예) const res = await fetch(API + '/ranking/records?since=' + RankingRules.periodStart('month'));
+         return await res.json();   // [{ studentId, name, score, correct, maxCombo, playedAt(ISO 문자열) }, ...]
+     (서버가 기간별 TOP 10을 직접 계산해 준다면 getLeaderboard/getWinners 도 서버 호출로 바꿔도 됩니다.) */
+  async function fetchRecords() {
+    return loadLocal();
+  }
+
+  /* ★ [서버 연동 시 교체 2] 완료한 게임 기록 저장 (게임이 끝날 때마다 한 번)
+     예) await fetch(API + '/ranking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(record) });
+     실제 서비스에서는 서버에서 로그인 학생 확인과 점수 검증을 함께 하는 것이 안전합니다. */
+  async function submitScore(entry) {
+    const record = {
+      id: 'local-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      studentId: entry.studentId || null,
+      name: Array.from(String(entry.name || '').trim()).slice(0, 10).join(''),
+      score: Math.max(0, Math.floor(entry.score) || 0),
+      correct: entry.correct | 0,
+      maxCombo: entry.maxCombo | 0,
+      playedAt: entry.playedAt || new Date().toISOString(),
+      rulesVersion: entry.rulesVersion || RULES_VERSION
+    };
+    const list = loadLocal(); list.push(record);
+    return { ok: saveLocal(list), record };
+  }
+
+  async function getLeaderboard(period, limit = 10) {
+    return RankingRules.leaderboard(await fetchRecords(), period, Date.now(), limit);
+  }
+  async function getWinners() {
+    const recs = await fetchRecords(), now = Date.now();
+    const top = (p) => RankingRules.leaderboard(recs, p, now, 1)[0] || null;
+    return { day: top('day'), week: top('week'), month: top('month') };
+  }
+  async function getMyRanks(player) {
+    const recs = await fetchRecords(), now = Date.now(), key = RankingRules.studentKey(player);
+    return { key, day: RankingRules.rankOf(recs, 'day', key, now), week: RankingRules.rankOf(recs, 'week', key, now), month: RankingRules.rankOf(recs, 'month', key, now) };
+  }
+  return { fetchRecords, submitScore, getLeaderboard, getWinners, getMyRanks };
+})();
+</script>
+
+<!-- =====================================================================
+     [3] 게임 엔진
+     ===================================================================== -->
+<script>
+(() => {
+'use strict';
+
+/* ───────── 기본 도구 ───────── */
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
+const pick = (arr) => arr[(Math.random() * arr.length) | 0];
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = (s) => String(s == null ? '' : s).toLowerCase().replace(/[‘’`´]/g, "'").replace(/\s+/g, ' ').trim();
+const HANGUL = /[ㄱ-ㆎ가-힣]/;
+const fmt6 = (n) => String(Math.max(0, Math.floor(n))).padStart(6, '0');
+const fmtN = (n) => Math.floor(n || 0).toLocaleString('en-US');
+const easeOutBack = (t) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 무시 */ } }
+};
+
+/* ───────── DOM ───────── */
+const ws = $('ws'), cv = $('game'), ctx = cv.getContext('2d'), fxc = $('fx'), fctx = fxc.getContext('2d');
+const layoutEl = $('layout'), stageEl = $('stage'), input = $('answer'), inwrap = $('inwrap');
+const qframe = $('qframe'), qLabel = $('qLabel'), qText = $('qText'), modeTag = $('modeTag'), lvTag = $('lvTag');
+const scoreVal = $('scoreVal'), comboBox = $('comboBox'), comboVal = $('comboVal'), heartsEl = $('hearts');
+const btnPause = $('btnPause'), btnMute = $('btnMute'), btnSettings = $('btnSettings');
+const toastEl = $('toast'), cdEl = $('countdown'), goEl = $('goText'), flashEl = $('flash');
+const MONO = '"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+const PXF = '"Press Start 2P", ui-monospace, monospace';
+const reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const isTouch = !!((window.matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0);
+
+/* ───────── 픽셀 아이콘 ───────── */
+function pxSVG(rows, colors, classes) {
+  const h = rows.length, w = rows[0].length;
+  let s = `<svg viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true">`;
+  rows.forEach((row, y) => {
+    let x = 0;
+    while (x < w) {
+      const ch = row[x];
+      if (ch === '.' || !colors[ch]) { x++; continue; }
+      let run = 1; while (x + run < w && row[x + run] === ch) run++;
+      s += `<rect x="${x}" y="${y}" width="${run}" height="1" fill="${colors[ch]}"${classes && classes[ch] ? ` class="${classes[ch]}"` : ''}/>`;
+      x += run;
+    }
+  });
+  return s + '</svg>';
+}
+const IC = '#cfd6ff';
+const ICONS = {
+  pause: pxSVG(['.........', '..##.##..', '..##.##..', '..##.##..', '..##.##..', '..##.##..', '..##.##..', '..##.##..', '.........'], { '#': IC }),
+  play: pxSVG(['.........', '..#......', '..##.....', '..###....', '..####...', '..###....', '..##.....', '..#......', '.........'], { '#': '#4ef2b0' }),
+  soundOn: pxSVG(['.........', '....#..#.', '...##...#', '.####.#.#', '.####.#.#', '.####.#.#', '...##...#', '....#..#.', '.........'], { '#': IC }),
+  soundOff: pxSVG(['.........', '....#....', '...##....', '.####.#.#', '.####..#.', '.####.#.#', '...##....', '....#....', '.........'], { '#': '#ff7a8a' }),
+  gear: pxSVG(['....#....', '.#.###.#.', '..#####..', '.##...##.', '###...###', '.##...##.', '..#####..', '.#.###.#.', '....#....'], { '#': IC }),
+  lock: pxSVG(['...###...', '..#...#..', '..#...#..', '.#######.', '.###.###.', '.###.###.', '.#######.', '.#######.', '.........'], { '#': '#ffd166' })
+};
+const crown = (c, j) => pxSVG(['#...#...#', '##.###.##', '#########', '#J##J##J#', '#########'], { '#': c, J: j });
+const CROWNS = { day: crown('#5ee7ff', '#ff7ac8'), week: crown('#ff7ac8', '#5ee7ff'), month: crown('#ffd166', '#ff4d5e') };
+const HEART = ['.RR.RR.', 'RWRRRRR', 'RRRRRRD', '.RRRRD.', '..RRD..', '...D...'];
+const HEART_COL = { R: '#ff3b5c', W: '#ffc4d0', D: '#c4163c' };
+const HEART_SVG = pxSVG(HEART, HEART_COL, { R: 'hr', W: 'hw', D: 'hd' });
+btnPause.innerHTML = ICONS.pause;
+btnSettings.innerHTML = ICONS.gear;
+$('titleSettingsBtn').innerHTML = ICONS.gear + '설정';
+
+/* ───────── 단어 데이터 연결 ───────── */
+let WORDS = [];
+let maxLen = 8;
+function setWords(list) {
+  const seen = new Set(), out = [];
+  (Array.isArray(list) ? list : []).forEach((it) => {
+    if (!it) return;
+    const q = String(it.question == null ? '' : it.question).trim();
+    const a = String(it.answer == null ? '' : it.answer).trim();
+    if (!q || !a) return;
+    const key = norm(a);
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ question: q, answer: a, key });
+  });
+  WORDS = out;
+  maxLen = Math.min(20, out.reduce((m, w) => Math.max(m, w.key.length), 8));
+  return out.length;
+}
+
+/* ───────── 설정 (새로고침해도 유지) ───────── */
+const SETTINGS_KEY = 'wordShooter.settings.v4';
+const BEST_KEYS = { all: 'wordShooter.best.all', practice: 'wordShooter.best.practice', ranked: 'wordShooter.best.ranked' };
+const NAME_KEY = 'wordShooter.playerName';
+const getBest = () => Math.max(store.get(BEST_KEYS.all, 0) || 0, store.get(BEST_KEYS.practice, 0) || 0, store.get(BEST_KEYS.ranked, 0) || 0);
+const DEFAULT_SETTINGS = Object.freeze({
+  fallSpeed: 3, wordCountAuto: false, wordCount: 7,
+  missileSpeed: 7, hearts: 3, sound: true, autoDifficulty: true
+});
+function loadSettings() {
+  let saved = store.get(SETTINGS_KEY, null);
+  const legacy = !saved;
+  if (!saved) {
+    saved = store.get('wordShooter.settings.v3', null);
+    if (!saved) {
+      saved = store.get('wordShooter.settings.v2', null);
+      if (saved && saved.fallSpeed === 2) delete saved.fallSpeed;
+    }
+  }
+  if (!saved) {
+    // 기존 체험판의 기본값만 교체하고 사용자가 직접 조절한 설정은 유지한다.
+    saved = store.get('wordShooter.settings.v1', {}) || {};
+    if (saved.fallSpeed === 5) delete saved.fallSpeed;
+    if (saved.wordCountAuto) {
+      delete saved.wordCountAuto;
+      delete saved.wordCount;
+    }
+  }
+  // 이전 기본값만 올린다. 새 설정에서 6개를 직접 선택하면 그대로 유지한다.
+  if (legacy && !saved.wordCountAuto && saved.wordCount === 6) delete saved.wordCount;
+  const s = Object.assign({}, DEFAULT_SETTINGS, saved);
+  s.fallSpeed = clamp(Math.round(+s.fallSpeed) || DEFAULT_SETTINGS.fallSpeed, 1, 10);
+  s.missileSpeed = clamp(Math.round(+s.missileSpeed) || 7, 1, 10);
+  s.hearts = clamp(Math.round(+s.hearts) || 3, 1, 10);
+  s.wordCount = clamp(Math.round(+s.wordCount) || DEFAULT_SETTINGS.wordCount, 4, 20);
+  s.wordCountAuto = !!s.wordCountAuto; s.sound = !!s.sound; s.autoDifficulty = !!s.autoDifficulty;
+  return s;
+}
+let settings = loadSettings();
+const saveSettings = () => store.set(SETTINGS_KEY, settings);
+const fallTimeFor = (lv) => 30 - (clamp(lv, 1, 10) - 1) * 2.4;
+const flightTimeFor = (lv) => 1.0 - (clamp(lv, 1, 10) - 1) * 0.075;   // 유도탄 비행 시간(초) — 기본 7 = 0.55초
+
+/* ───────── 게임 상태 ───────── */
+const state = {
+  phase: 'title', prevPhase: null, mode: 'play', player: null, bookLabel: 'TOEFL 전체', gameId: 0, submittedId: -1,
+  score: 0, shownScore: 0, hearts: 3, maxHearts: 3, combo: 0, maxCombo: 0, correct: 0, level: 1,
+  qState: 'none', target: null, qDelay: 0, revealT: 0, qShown: '',
+  wrongs: new Map(), solved: new Set(),
+  countdownT: 0, cdStep: -1, timeScale: 1, time: 0, shakeT: 0, shakeMag: 0, starBoost: 1, spawnT: 0, lastColor: ''
+};
+function cfg() { return settings; }
+const fallTime = () => fallTimeFor(cfg().fallSpeed);
+const flightTime = () => flightTimeFor(cfg().missileSpeed);
+const diffMult = () => (cfg().autoDifficulty ? Math.min(2.0, 1 + 0.07 * (state.level - 1)) : 1);
+
+let enemies = [], missiles = [], particles = [], floats = [], rings = [], trails = [], fxParticles = [], fxFloats = [];
+let typed = '';
+let eid = 0;
+const ship = { x: 0, tx: 0, recoil: 0, flash: 0, init: false };
+const WORD_COLORS = ['#7dd3fc', '#86efac', '#fde68a', '#f9a8d4', '#c4b5fd', '#fdba74', '#67e8f9', '#bef264', '#a5b4fc', '#99f6e4'];
+
+/* ───────── 화면 크기 / 배치 ───────── */
+const L = { w: 0, h: 0, dpr: 1, sx: 0, sy: 0, sw: 0, sh: 0, fs: 16, plateH: 28, padX: 9, laneN: 0, laneW: 100, ps: 2, shipY: 0, floorY: 0, playH: 100 };
+let lanes = [];
+
+function deviceClass() {
+  const coarse = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!coarse) return 'desktop';
+  return Math.min(screen.width, screen.height) < 600 ? 'phone' : 'tablet';
+}
+
+/* 스마트폰 자판이 올라오면 보이는 영역(visualViewport)에 맞춰 게임 전체 크기를 다시 맞춤 */
+function applyViewport() {
+  const vv = window.visualViewport;
+  const h = vv ? vv.height : window.innerHeight;
+  const w = vv ? vv.width : window.innerWidth;
+  const top = vv ? Math.max(0, vv.offsetTop) : 0;
+  ws.style.height = Math.round(h) + 'px';
+  ws.style.top = Math.round(top) + 'px';
+  ws.classList.toggle('short', h < 600);
+  ws.classList.toggle('compact', h < 430 && w > h * 1.25);
+  measure();
+}
+
+function measure() {
+  const r = ws.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = Math.max(1, Math.round(r.width)), H = Math.max(1, Math.round(r.height));
+  if (W !== L.w || H !== L.h || dpr !== L.dpr) {
+    L.w = W; L.h = H; L.dpr = dpr;
+    for (const c of [cv, fxc]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+    buildStars();
+  }
+  const s = stageEl.getBoundingClientRect();
+  const prev = L.sw ? { sx: L.sx, sy: L.sy, sw: L.sw, playH: L.playH, fs: L.fs } : null;
+  L.sx = s.left - r.left; L.sy = s.top - r.top; L.sw = Math.max(60, s.width); L.sh = Math.max(30, s.height);
+  let fs = clamp(11 + L.sw * 0.009, 15, 22);
+  if (L.sh < 240) fs = Math.max(14, fs - 1);
+  L.fs = Math.round(fs * 2) / 2;
+  L.plateH = Math.round(L.fs * 1.75);
+  L.padX = Math.round(L.fs * 0.6);
+  L.ps = L.fs >= 18 ? 3 : 2;
+  L.shipY = L.sy + L.sh - 14 * L.ps - 4;
+  L.floorY = L.shipY - 6;
+  L.playH = Math.max(40, L.floorY - L.sy);
+  rebuildLanes();
+  if (!ship.init) { ship.x = ship.tx = L.sx + L.sw / 2; ship.init = true; }
+  if (prev && (prev.sx !== L.sx || prev.sy !== L.sy || prev.sw !== L.sw || prev.playH !== L.playH || prev.fs !== L.fs)) remap(prev);
+  ship.tx = clamp(ship.tx, shipMin(), shipMax());
+  ship.x = clamp(ship.x, shipMin(), shipMax());
+  fitQuestion();
+}
+const shipMin = () => L.sx + 7.5 * L.ps + 6;
+const shipMax = () => L.sx + L.sw - 7.5 * L.ps - 6;
+
+/* 화면을 세로 줄(lane)로 나눔. 줄마다 낙하 속도가 조금씩 다름 → 같은 줄 안에서는 절대 겹치지 않음 */
+function rebuildLanes() {
+  // 가장 긴 단어도 글자가 작아지지 않게 줄 폭을 확보한다.
+  const minW = Math.max(L.fs * 7 + 16, 8 + 0.8 * L.fs * (0.6 * maxLen + 1.2));
+  const n = clamp(Math.floor(L.sw / minW), 2, 9);
+  L.laneW = L.sw / n;
+  if (n !== L.laneN || lanes.length !== n) {
+    L.laneN = n;
+    const fac = shuffle(Array.from({ length: n }, (_, i) => (n === 1 ? 1 : 0.88 + 0.24 * i / (n - 1))));
+    lanes = fac.map((f, i) => ({ i, f, side: Math.random() < 0.5 ? -1 : 1, gapJ: rand(0.85, 1.2) }));
+  }
+}
+const capacity = () => L.laneN * Math.max(1, Math.floor(L.playH / (L.plateH * 2)));
+function autoCount() {
+  const dc = deviceClass();
+  if (dc === 'phone' || L.sw < 600) return AUTO_COUNTS.phone;
+  if (dc === 'tablet' || L.sw < 1000) return AUTO_COUNTS.tablet;
+  return AUTO_COUNTS.desktop;
+}
+function countFor(conf) {
+  const want = conf.wordCountAuto ? autoCount() : conf.wordCount;
+  const n = Math.min(want, capacity());
+  return state.phase === 'title' ? n : Math.min(n, WORDS.length);
+}
+const targetCount = () => countFor(cfg());
+const laneGap = (N) => Math.max(L.plateH * 2, L.laneN * L.playH / Math.max(1, N));
+
+/* 화면 크기가 바뀌면(회전, 자판) 단어 위치를 비율대로 옮김 */
+function remap(p) {
+  if (state.phase === 'countdown') { seedEnemies(); return; }
+  for (const e of enemies) {
+    const relY = (e.y - p.sy) / p.playH;
+    const relCX = (e.x + e.w / 2 - p.sx) / p.sw;
+    measureEnemy(e);
+    e.y = L.sy + relY * L.playH;
+    e.lane = clamp(Math.floor(relCX * L.laneN), 0, L.laneN - 1);
+    const lx = L.sx + e.lane * L.laneW;
+    e.x = e.w >= L.laneW - 6 ? lx + (L.laneW - e.w) / 2 : clamp(L.sx + relCX * L.sw - e.w / 2, lx + 3, lx + L.laneW - e.w - 3);
+  }
+  separate();
+  const mx = (x) => L.sx + (x - p.sx) / p.sw * L.sw;
+  const my = (y) => L.sy + (y - p.sy) / p.playH * L.playH;
+  ship.x = mx(ship.x); ship.tx = mx(ship.tx);
+  for (const m of missiles) { if (m.p0) { m.p0 = { x: mx(m.p0.x), y: L.shipY - 2 }; m.c1 = { x: mx(m.c1.x), y: my(m.c1.y) }; } m.trail.length = 0; }
+}
+
+/* ───────── 별 배경 ───────── */
+let stars = [];
+const STAR_SPD = [5, 12, 26], STAR_COL = ['#4b5488', '#9aa6e0', '#ffffff'];
+function buildStars() {
+  const n = clamp(Math.round(L.w * L.h / 2600), 60, 420);
+  stars = Array.from({ length: n }, () => {
+    const r = Math.random();
+    return { x: rand(0, L.w), y: rand(0, L.h), l: r < 0.6 ? 0 : r < 0.9 ? 1 : 2, tw: rand(0, 6.28), ts: rand(1, 3.2) };
+  });
+}
+function updateStars(dt) {
+  const b = state.starBoost;
+  for (const s of stars) {
+    s.y += STAR_SPD[s.l] * dt * b;
+    if (s.y > L.h) { s.y -= L.h + 4; s.x = rand(0, L.w); }
+  }
+}
+function drawStars() {
+  const t = state.time, b = state.starBoost;
+  for (const s of stars) {
+    const tw = Math.sin(t * s.ts + s.tw);
+    ctx.globalAlpha = s.l === 2 ? 0.75 + 0.25 * tw : clamp(0.45 + 0.3 * tw + 0.15 * s.l, 0.1, 1);
+    ctx.fillStyle = STAR_COL[s.l];
+    const sz = s.l === 2 ? 2 : 1;
+    const len = b > 1.3 ? Math.min(46, (b - 1) * STAR_SPD[s.l] * 0.16 * (s.l + 1)) : 0;
+    ctx.fillRect(s.x | 0, s.y | 0, sz, sz + len);
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ───────── 효과음 (파일 없이 Web Audio로 직접 합성) ───────── */
+const Sound = (() => {
+  let ac = null, master = null, nbuf = null;
+  function getCtx() {
+    if (!settings.sound) return null;
+    if (!ac) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try { ac = new AC(); } catch (e) { return null; }
+      master = ac.createGain(); master.gain.value = 0.5;
+      const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+      master.connect(comp); comp.connect(ac.destination);
+      nbuf = ac.createBuffer(1, Math.floor(ac.sampleRate * 1.2), ac.sampleRate);
+      const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+  function env(g, t0, a, peak, dur) {
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(peak, t0 + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  }
+  function tone(o) {
+    const c = getCtx(); if (!c) return;
+    const t0 = c.currentTime + (o.delay || 0), dur = o.dur || 0.1;
+    const osc = c.createOscillator(), g = c.createGain();
+    osc.type = o.type || 'square';
+    osc.frequency.setValueAtTime(o.f0, t0);
+    if (o.f1) osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.f1), t0 + dur);
+    env(g, t0, o.a || 0.004, o.vol || 0.1, dur);
+    osc.connect(g); g.connect(master);
+    osc.start(t0); osc.stop(t0 + dur + 0.05);
+  }
+  function noise(o) {
+    const c = getCtx(); if (!c) return;
+    const t0 = c.currentTime + (o.delay || 0), dur = o.dur || 0.2;
+    const src = c.createBufferSource(); src.buffer = nbuf;
+    const f = c.createBiquadFilter(); f.type = o.filter || 'lowpass'; f.Q.value = o.q || 0.8;
+    f.frequency.setValueAtTime(o.f0 || 2000, t0);
+    if (o.f1) f.frequency.exponentialRampToValueAtTime(o.f1, t0 + dur);
+    const g = c.createGain(); env(g, t0, o.a || 0.003, o.vol || 0.2, dur);
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(t0, Math.random() * 0.5); src.stop(t0 + dur + 0.05);
+  }
+  return {
+    unlock() {
+      const c = getCtx(); if (!c) return;
+      try { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch (e) { /* 무시 */ }
+    },
+    key() { tone({ type: 'square', f0: 1500, dur: 0.022, vol: 0.03 }); },
+    blip() { tone({ type: 'square', f0: 660, f1: 990, dur: 0.08, vol: 0.06 }); },
+    fire() {
+      tone({ type: 'square', f0: 1250, f1: 170, dur: 0.17, vol: 0.14 });
+      tone({ type: 'sawtooth', f0: 520, f1: 90, dur: 0.22, vol: 0.06 });
+      noise({ dur: 0.14, vol: 0.12, filter: 'highpass', f0: 3200, f1: 1200 });
+    },
+    explode() {
+      noise({ dur: 0.5, vol: 0.42, filter: 'lowpass', f0: 4200, f1: 110 });
+      tone({ type: 'sine', f0: 170, f1: 36, dur: 0.38, vol: 0.38 });
+      tone({ type: 'square', f0: 96, f1: 40, dur: 0.26, vol: 0.07 });
+    },
+    combo(n) {
+      const base = 520 * Math.pow(1.06, Math.min(n, 12));
+      [1, 1.26, 1.5].forEach((m, i) => tone({ type: 'square', f0: base * m, dur: 0.07, vol: 0.06, delay: 0.05 + i * 0.06 }));
+    },
+    heart() { // "푸왕!" — 짧은 바람 소리(푸) + 출렁이며 떨어지는 음(왕)
+      const c = getCtx(); if (!c) return;
+      noise({ dur: 0.13, vol: 0.34, filter: 'lowpass', f0: 950, f1: 200 });
+      const t0 = c.currentTime + 0.05;
+      const osc = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
+      const lfo = c.createOscillator(), lg = c.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(240, t0);
+      osc.frequency.linearRampToValueAtTime(580, t0 + 0.09);
+      osc.frequency.exponentialRampToValueAtTime(68, t0 + 0.64);
+      lfo.frequency.value = 17; lg.gain.value = 28; lfo.connect(lg); lg.connect(osc.frequency);
+      f.type = 'lowpass'; f.frequency.setValueAtTime(2800, t0); f.frequency.exponentialRampToValueAtTime(480, t0 + 0.62);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.24, t0 + 0.04);
+      g.gain.setValueAtTime(0.24, t0 + 0.2); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.68);
+      osc.connect(f); f.connect(g); g.connect(master);
+      osc.start(t0); lfo.start(t0); osc.stop(t0 + 0.72); lfo.stop(t0 + 0.72);
+      tone({ type: 'square', f0: 120, f1: 48, dur: 0.42, vol: 0.07, delay: 0.06 });
+    },
+    wrong() { tone({ type: 'square', f0: 150, dur: 0.1, vol: 0.1 }); tone({ type: 'square', f0: 112, dur: 0.15, vol: 0.1, delay: 0.11 }); },
+    crash() { noise({ dur: 0.32, vol: 0.28, filter: 'lowpass', f0: 1400, f1: 90 }); },
+    levelUp() { [523, 659, 784, 1047].forEach((f, i) => tone({ type: 'square', f0: f, dur: 0.09, vol: 0.07, delay: i * 0.07 })); },
+    beep(f = 520, d = 0.11) { tone({ type: 'square', f0: f, dur: d, vol: 0.09 }); },
+    start() { [392, 523, 659, 784, 1047].forEach((f, i) => tone({ type: 'square', f0: f, dur: 0.08, vol: 0.06, delay: i * 0.06 })); },
+    gameOver() {
+      [523, 440, 349, 294, 220].forEach((f, i) => tone({ type: 'square', f0: f, f1: f * 0.97, dur: 0.22, vol: 0.09, delay: i * 0.17 }));
+      tone({ type: 'triangle', f0: 110, f1: 55, dur: 0.9, vol: 0.14, delay: 0.85 });
+    },
+    record() { [784, 988, 1175, 1568].forEach((f, i) => tone({ type: 'square', f0: f, dur: 0.1, vol: 0.07, delay: i * 0.09 })); }
+  };
+})();
+
+/* ───────── 단어(적) 만들기 ───────── */
+function measureEnemy(e) {
+  ctx.font = `700 ${L.fs}px ${MONO}`;
+  const nat = ctx.measureText(e.text).width + L.padX * 2;
+  const s = Math.max(0.8, Math.min(1, (L.laneW - 8) / nat));   // 긴 단어는 줄 폭에 맞게 살짝 작게
+  e.fsz = Math.round(L.fs * s * 10) / 10;
+  ctx.font = `700 ${e.fsz}px ${MONO}`;
+  e.tw = ctx.measureText(e.text).width;
+  e.w = Math.ceil(e.tw + Math.round(L.padX * Math.max(0.75, s)) * 2);
+  e.h = L.plateH;
+}
+/* 같은 줄 안에서 좌우로 번갈아 놓아 자연스러운 지그재그 배치 */
+function placeX(lane, w) {
+  const ln = lanes[lane];
+  const lx = L.sx + lane * L.laneW;
+  const slack = Math.max(0, L.laneW - w - 8);
+  ln.side = -ln.side;
+  const t = 0.5 + ln.side * rand(0.18, 0.5);
+  return lx + 4 + slack * t;
+}
+function makeEnemy(data, lane, y) {
+  let color = pick(WORD_COLORS);
+  if (color === state.lastColor) color = pick(WORD_COLORS);
+  state.lastColor = color;
+  const e = { id: ++eid, data, text: data.answer, key: data.key, q: data.question, lane, x: 0, y, w: 0, h: L.plateH,
+              fsz: L.fs, tw: 0, color, state: 'fall', vy: 0, revealT: 0, sinkT: 0, intro: null };
+  measureEnemy(e);
+  e.x = placeX(lane, e.w);
+  return e;
+}
+/* 화면에는 맞힌 단어도 다시 내보내되, 아직 맞히지 않은 단어의 자리를 먼저 채운다. */
+function nextWordData() {
+  const active = new Set(enemies.map(e => e.key));
+  const available = WORDS.filter(d => !active.has(d.key));
+  const pending = available.filter(d => !state.solved.has(d.key));
+  return pick(pending.length ? pending : available);
+}
+/* 게임 시작 때 단어들이 시간차를 두고 위에서 내려와 자리를 잡음 */
+function seedEnemies() {
+  enemies = [];
+  // 자판이 열린 가로 화면에서도 빈 줄이 생기지 않게 자리를 먼저 배정한다.
+  const count = targetCount();
+  const gap = L.plateH + 12;
+  const space = Math.max(0, L.playH * 0.60 - L.plateH - 6);
+  const rows = Math.min(Math.ceil(count / L.laneN), Math.floor(space / gap) + 1);
+  const jitter = (space - (rows - 1) * gap) / rows;
+  const take = [];
+  for (let row = 0; row < rows; row++) {
+    const top = L.sy + 6 + row * (gap + jitter);
+    for (const ln of shuffle(lanes.slice())) {
+      if (take.length >= count) break;
+      take.push({ lane: ln.i, y: top + rand(0, jitter) });
+    }
+  }
+  take.sort((a, b) => b.y - a.y);
+  const t0 = state.countdownT;
+  const step = clamp((1.7 - 0.55 - t0) / Math.max(1, take.length), 0.02, 0.075);
+  take.forEach((s, k) => {
+    const d = nextWordData(); if (!d) return;
+    const e = makeEnemy(d, s.lane, s.y);
+    e.intro = { from: L.sy - L.plateH - rand(0, 24), to: s.y, delay: t0 + k * step };
+    e.y = e.intro.from;
+    enemies.push(e);
+  });
+}
+function spawnTick(dt, demo) {
+  state.spawnT -= dt;
+  if (state.spawnT > 0) return;
+  const N = demo ? Math.min(4, capacity(), WORDS.length) : targetCount();
+  const alive = enemies.length;
+  if (alive >= N) return;
+  // 맞힌 보기만 남아 있을 때는 긴 간격을 기다리지 않고 다음 문제부터 보충한다.
+  const needsPrompt = !demo && !enemies.some(e => e.state === 'fall' && !state.solved.has(e.key));
+  const gap = Math.min(laneGap(N), Math.max(L.plateH * 2, L.playH * 0.25));
+  const newTop = L.sy - L.plateH - 2;
+  const cand = [];
+  for (const ln of lanes) {
+    let top = Infinity;
+    for (const e of enemies) if (e.lane === ln.i && e.y < top) top = e.y;
+    const space = top - newTop;
+    if (space >= (needsPrompt ? L.plateH + 10 : gap * ln.gapJ)) cand.push({ ln, space });
+  }
+  if (!cand.length) return;
+  cand.sort((a, b) => b.space - a.space);
+  const c = Math.random() < 0.6 ? cand[0] : pick(cand);
+  const d = nextWordData(); if (!d) return;
+  enemies.push(makeEnemy(d, c.ln.i, newTop));
+  c.ln.gapJ = rand(0.85, 1.25);
+  state.spawnT = rand(0.9, 1.4);
+}
+/* 같은 줄의 단어끼리 최소 간격 유지 (겹침 방지 안전장치) */
+function separate() {
+  const minSep = L.plateH + 6;
+  for (const ln of lanes) {
+    const arr = enemies.filter((e) => e.lane === ln.i).sort((a, b) => b.y - a.y);
+    for (let i = 1; i < arr.length; i++) if (arr[i - 1].y - arr[i].y < minSep) arr[i].y = arr[i - 1].y - minSep;
+  }
+}
+function updateEnemies(dt, demo) {
+  const base = L.playH / (demo ? 26 : fallTime()) * (demo ? 1 : diffMult());
+  for (const e of enemies) {
+    if (e.state === 'dead') continue;
+    const ln = lanes[e.lane] || lanes[0];
+    e.vy = base * ln.f;
+    // 화면 밖에서 들어오는 시간만 제한한다. 완전히 보인 뒤에는 설정한 속도로 내려온다.
+    const entering = e.y < L.sy + 2;
+    e.y += (entering ? Math.max(e.vy, L.plateH + 4) : e.vy) * dt;
+    if (e.state === 'reveal') {
+      e.revealT += dt;
+      if (e.revealT > 1.15 || e.y + e.h >= L.floorY) {
+        shatter(e, true);
+        e.state = 'dead';
+      }
+      continue;
+    }
+    if (e.state === 'sink') {
+      e.sinkT += dt;
+      if (e.sinkT > 0.35) e.state = 'dead';
+      continue;
+    }
+    if (e.state === 'fall' && e.y + e.h >= L.floorY) {
+      if (!demo && state.phase === 'playing' && e === state.target && state.qState === 'active') missTarget(e);
+      else e.state = 'sink';
+    }
+  }
+  enemies = enemies.filter((e) => e.state !== 'dead');
+  separate();
+}
+
+/* ───────── 문제 출제 ───────── */
+function chooseTarget() {
+  const ft = flightTime();
+  const list = [];
+  let fallback = null, fbRem = 0, total = 0;
+  for (const e of enemies) {
+    if (e.state !== 'fall' || e.y < L.sy + 2 || state.solved.has(e.key)) continue;
+    const rem = (L.floorY - (e.y + e.h)) / Math.max(1, e.vy);
+    const need = 3.5 + 0.35 * e.key.length + ft;    // 뜻을 읽고, 단어를 찾고, 입력할 시간
+    if (rem >= need) list.push({ e, w: state.wrongs.has(e.key) ? 1 : 3 });
+    else if (rem > fbRem) { fbRem = rem; fallback = e; }
+  }
+  if (list.length) {
+    // 화면에 먼저 들어온 단어에 조금 더 기회를 준다. 새 단어도 후보에는 남는다.
+    list.forEach((it, i) => {
+      const age = (list.length - 1 - i) / Math.max(1, list.length - 1);
+      it.w *= 1 + 2 * age;
+      total += it.w;
+    });
+    let r = Math.random() * total;
+    for (const it of list) { r -= it.w; if (r <= 0) return it.e; }
+    return list[list.length - 1].e;
+  }
+  const travel = Math.max(0, L.playH - L.plateH - 2) / L.playH;
+  const minTime = Math.min(8, fallTime() / diffMult() * travel * 0.38);
+  return fallback && fbRem >= minTime ? fallback : null;
+}
+function setQ(label, html, cls) {
+  qframe.className = 'qframe' + (cls ? ' ' + cls : '');
+  qLabel.textContent = label;
+  qText.innerHTML = html;
+  qText.scrollTop = 0;
+  fitQuestion();
+}
+function fitQuestion() {
+  qText.style.fontSize = ''; qText.classList.remove('wrap');
+  let fs = parseFloat(getComputedStyle(qText).fontSize) || 24, guard = 0;
+  while (qText.scrollWidth > qText.clientWidth + 1 && fs > 15 && guard++ < 40) { fs = Math.max(15, fs - 1.5); qText.style.fontSize = fs + 'px'; }
+  if (qText.scrollWidth > qText.clientWidth + 1) qText.classList.add('wrap');   // 너무 길면 작게 줄이지 않고 두 줄로
+}
+function setQuestion(e) {
+  state.target = e; state.qState = 'active'; state.qShown = 'q';
+  input.value = ''; typed = '';
+  setQ(HANGUL.test(e.q) ? '이 뜻의 영어 단어를 입력하세요' : '영어 정의에 맞는 단어를 입력하세요', esc(e.q), '');
+  void qframe.offsetWidth; qframe.classList.add('pop');
+  Sound.blip();
+}
+function questionTick(dt) {
+  if (state.qState === 'reveal') {
+    state.revealT -= dt;
+    if (state.revealT <= 0) { state.qState = 'waiting'; state.qDelay = 0.1; }
+    return;
+  }
+  if (state.qState === 'waiting') {
+    state.qDelay -= dt;
+    if (state.qDelay > 0) return;
+    const e = chooseTarget();
+    if (e) setQuestion(e);
+    else if (state.qShown !== 'wait') { state.qShown = 'wait'; setQ('다음 문제 준비 중', '· · ·', 'wait'); }
+  }
+}
+
+/* ───────── 입력 ───────── */
+let imeHintAt = 0;
+function imeHint() {
+  const now = performance.now();
+  if (now - imeHintAt < 2500) return;
+  imeHintAt = now;
+  toast(isTouch ? '영문 자판으로 바꿔 주세요' : '한/영 키를 눌러 영문으로 바꿔 주세요', true);
+}
+function focusInput() { try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); } }
+input.addEventListener('input', () => {
+  const v = input.value;
+  if (HANGUL.test(v)) imeHint();
+  if (state.phase !== 'playing' || state.qState !== 'active') { if (v) input.value = ''; typed = ''; return; }
+  const n = norm(v);
+  if (n.length > typed.length) Sound.key();
+  typed = n;
+  if (!n) return;
+  const t = state.target;
+  if (t && n === t.key) { fire(t); return; }                       // 정답 완성 → 엔터 없이 자동 발사
+  for (const e of enemies) if (e !== t && e.state === 'fall' && e.key === n && t && e.q === t.q) { fire(e); return; }
+});
+input.addEventListener('keydown', (ev) => {
+  if (ev.key !== 'Enter' && ev.keyCode !== 13) return;
+  ev.preventDefault();
+  if (ev.isComposing) return;
+  if (state.phase !== 'playing' || state.qState !== 'active' || !state.target) return;
+  const n = norm(input.value);
+  if (!n) return;
+  if (HANGUL.test(n)) { imeHint(); return; }
+  if (n === state.target.key) { fire(state.target); return; }
+  wrongEnter();                                                     // 잘못된 단어 + Enter → 하트 -1
+});
+input.addEventListener('focus', () => { if (isTouch) ws.classList.add('kb'); ws.classList.remove('needkb'); });
+input.addEventListener('blur', () => {
+  ws.classList.remove('kb');
+  if (isTouch && (state.phase === 'playing' || state.phase === 'countdown')) ws.classList.add('needkb');
+});
+layoutEl.addEventListener('mousedown', (ev) => {
+  if (ev.target === input || ev.target.closest('button')) return;
+  if (state.phase === 'playing' || state.phase === 'countdown') ev.preventDefault();   // 클릭해도 입력창 포커스 유지
+});
+layoutEl.addEventListener('click', (ev) => {
+  if (ev.target.closest('button')) return;
+  if (state.phase === 'playing' || state.phase === 'countdown') focusInput();
+});
+window.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape') {
+    if (state.phase === 'playing' || state.phase === 'countdown') pause(false);
+    else if (state.phase === 'paused' && !$('settingsModal').classList.contains('show')) resume();
+    return;
+  }
+  if ((state.phase === 'playing' || state.phase === 'countdown') && document.activeElement !== input &&
+      !ev.ctrlKey && !ev.metaKey && !ev.altKey && ev.key && ev.key.length === 1) focusInput();
+});
+
+/* ───────── 발사 / 유도탄 ───────── */
+function fire(e) {
+  if (state.solved.has(e.key)) return;
+  state.qState = 'firing'; e.state = 'locked';
+  input.value = ''; typed = '';
+  state.solved.add(e.key);
+  state.correct = state.solved.size; state.combo++; state.maxCombo = Math.max(state.maxCombo, state.combo);
+  updateHUD(); if (state.combo >= 2) bumpCombo();
+  qframe.classList.remove('pop'); qframe.classList.add('lock'); qLabel.textContent = 'LOCK ON!';
+  flashInput('good');
+  ship.tx = clamp(lerp(ship.x, e.x + e.w / 2, 0.55), shipMin(), shipMax());   // 우주선이 목표 쪽으로 이동
+  missiles.push({ target: e, t: -0.08, dur: flightTime(), launched: false, trail: [], p0: null, c1: null, c2r: null, x: 0, y: 0, ang: -Math.PI / 2 });
+}
+const easeMissile = (p) => 0.55 * p + 0.45 * p * p;   // 처음엔 조금 느리게, 점점 가속
+function bez(a, b, c, d, t) {
+  const u = 1 - t, uu = u * u, tt = t * t;
+  return { x: uu * u * a.x + 3 * uu * t * b.x + 3 * u * tt * c.x + tt * t * d.x,
+           y: uu * u * a.y + 3 * uu * t * b.y + 3 * u * tt * c.y + tt * t * d.y };
+}
+/* 정답 연출 중에는 단어가 정지하므로 현재 위치를 기준으로 경로를 고른다. */
+function planPath(p0, e) {
+  const tc = { x: e.x + e.w / 2, y: e.y + e.h / 2 };
+  const dx = tc.x - p0.x, dy = tc.y - p0.y, dist = Math.max(1, Math.hypot(dx, dy));
+  const ux = dx / dist, uy = dy / dist, px = -uy, py = ux;
+  const offs = [0.14, -0.14, 0.3, -0.3, 0.48, -0.48, 0.7, -0.7, 0.95, -0.95, 0];
+  const others = enemies.filter((o) => o !== e && o.state !== 'dead' && o.state !== 'sink');
+  let best = null;
+  for (const o of offs) {
+    const off = o * dist;
+    const c1 = { x: p0.x + ux * dist * 0.3 + px * off, y: p0.y + uy * dist * 0.3 + py * off - dist * 0.08 };
+    const c2r = { x: -ux * dist * 0.28 + px * off * 0.7, y: -uy * dist * 0.28 + py * off * 0.7 };
+    let score = Math.abs(Math.abs(o) - 0.14) * 20;
+    for (let k = 1; k < 24; k++) {
+      const s = easeMissile(k / 24);
+      const P = bez(p0, c1, { x: tc.x + c2r.x, y: tc.y + c2r.y }, tc, s);
+      if (P.x < L.sx + 4 || P.x > L.sx + L.sw - 4) score += 60;
+      for (const ob of others) {
+        if (P.x > ob.x - 9 && P.x < ob.x + ob.w + 9 && P.y > ob.y - 9 && P.y < ob.y + ob.h + 9) score += 100;
+      }
+    }
+    if (!best || score < best.score) best = { score, c1, c2r };
+  }
+  return best;
+}
+function updateMissiles(dt) {
+  for (const m of missiles) {
+    m.t += dt;
+    if (m.t < 0) continue;
+    const e = m.target;
+    const tc = { x: e.x + e.w / 2, y: e.y + e.h / 2 };
+    if (!m.launched) {
+      m.launched = true; m.t = 0;
+      m.p0 = { x: ship.x, y: L.shipY - 2 };
+      const plan = planPath(m.p0, e);
+      m.c1 = plan.c1; m.c2r = plan.c2r;
+      m.x = m.p0.x; m.y = m.p0.y;
+      Sound.fire(); ship.recoil = 1; ship.flash = 1;
+      for (let k = 0; k < 10; k++) particles.push({ x: m.p0.x, y: m.p0.y, vx: rand(-90, 90), vy: rand(-220, -60), g: 200, life: rand(0.15, 0.35), max: 0.35, s: 2, c: pick(['#ffffff', '#fff3a8', '#5ee7ff']), drag: 0.9 });
+    }
+    const p = clamp(m.t / m.dur, 0, 1), s = easeMissile(p);
+    const pos = bez(m.p0, m.c1, { x: tc.x + m.c2r.x, y: tc.y + m.c2r.y }, tc, s);
+    const ddx = pos.x - m.x, ddy = pos.y - m.y;
+    if (ddx * ddx + ddy * ddy > 0.01) m.ang = Math.atan2(ddy, ddx);
+    const steps = Math.max(1, Math.ceil(Math.hypot(ddx, ddy) / 6));
+    for (let k = 1; k <= steps; k++) m.trail.push({ x: m.x + ddx * k / steps, y: m.y + ddy * k / steps });
+    while (m.trail.length > 60) m.trail.shift();
+    m.x = pos.x; m.y = pos.y;
+    if (Math.random() < 0.8) particles.push({ x: m.x + rand(-2, 2), y: m.y + rand(-2, 2), vx: rand(-40, 40), vy: rand(-40, 40), g: 60, life: rand(0.2, 0.45), max: 0.45, s: 2, c: pick(['#5ee7ff', '#ffffff', '#ff7ac8']), drag: 0.92 });
+    if (p >= 1) { m.done = true; onHit(m); }
+  }
+  missiles = missiles.filter((m) => !m.done);
+}
+
+/* ───────── 명중 / 오답 / 놓침 ───────── */
+function onHit(m) {
+  const e = m.target, cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+  shatter(e, false, { x: m.x, y: m.y });
+  e.state = 'dead';
+  enemies = enemies.filter((x) => x !== e);
+  const bonus = state.combo >= 2 ? Math.min(200, (state.combo - 1) * 20) : 0;
+  state.score += 100 + bonus;
+  addFloat('+100', cx, cy, '#ffe66d', Math.round(L.fs * 0.95));
+  if (bonus) addFloat(`COMBO x${state.combo} +${bonus}`, cx, cy + L.fs * 1.4, '#ff7ac8', Math.max(9, Math.round(L.fs * 0.55)), 1.15);
+  rings.push({ x: cx, y: cy, r: 6, vr: 300, life: 0.38, max: 0.38, c: '#fff3a8' });
+  rings.push({ x: cx, y: cy, r: 2, vr: 170, life: 0.3, max: 0.3, c: '#5ee7ff' });
+  trails.push({ pts: m.trail.slice(), life: 0.28, max: 0.28 });
+  shake(3.5, 0.18);
+  Sound.explode(); if (state.combo >= 2) Sound.combo(state.combo);
+  const cleared = state.correct === WORDS.length;
+  if (!cleared && cfg().autoDifficulty) {
+    const lv = 1 + Math.floor(state.correct / HITS_PER_LEVEL);
+    if (lv > state.level) { state.level = lv; setTimeout(() => { if (state.phase === 'playing') { toast(`SPEED UP!  LV ${lv}`); Sound.levelUp(); } }, 260); }
+  }
+  state.target = null; state.qState = 'waiting'; state.qShown = 'hit'; state.qDelay = 0.06;
+  qframe.classList.remove('lock'); qLabel.textContent = 'HIT!  +' + (100 + bonus);
+  updateHUD();
+  if (cleared) beginGameOver(true);
+}
+function rememberWrong(e) { state.wrongs.set(e.key, { answer: e.text, question: e.q }); }
+function revealAnswer(e, label) {
+  rememberWrong(e);
+  state.qState = 'reveal'; state.revealT = 1.9; state.target = null; state.qShown = 'reveal';
+  input.value = ''; typed = '';
+  setQ(label, `<span class="ans">${esc(e.text)}</span><span class="mean">${esc(e.q)}</span>`, 'reveal');
+}
+function wrongEnter() {
+  const t = state.target;
+  flashInput('bad'); Sound.wrong();
+  if (t.state === 'fall') { t.state = 'reveal'; t.revealT = 0; }   // 화면 속 정답 단어를 빨갛게 보여 줌
+  revealAnswer(t, '틀렸어요! 정답은');
+  loseLife();
+}
+function missTarget(e) {
+  shatter(e, true); e.state = 'dead';
+  rings.push({ x: e.x + e.w / 2, y: L.floorY, r: 4, vr: 220, life: 0.4, max: 0.4, c: '#ff4d5e' });
+  Sound.crash(); shake(5, 0.22);
+  revealAnswer(e, '놓쳤어요! 정답은');
+  loseLife();
+}
+function loseLife() {
+  state.combo = 0;
+  state.hearts = Math.max(0, state.hearts - 1);
+  heartBurst(state.hearts);
+  Sound.heart(); redFlash();
+  updateHUD();
+  if (state.hearts <= 0) beginGameOver();
+}
+
+/* ───────── 하트: 부풀었다가 픽셀 조각으로 산산조각 ───────── */
+let heartEls = [], heartCountEl = null;
+function renderHearts() {
+  heartsEl.innerHTML = ''; heartEls = []; heartCountEl = null;
+  if (state.maxHearts <= 5) {
+    for (let i = 0; i < state.maxHearts; i++) {
+      const d = document.createElement('span');
+      d.className = 'heart' + (i >= state.hearts ? ' empty' : '');
+      d.innerHTML = HEART_SVG;
+      heartsEl.appendChild(d); heartEls.push(d);
+    }
+  } else {
+    const d = document.createElement('span'); d.className = 'heart'; d.innerHTML = HEART_SVG;
+    const n = document.createElement('span'); n.className = 'heart-n'; n.textContent = 'x' + state.hearts;
+    heartsEl.appendChild(d); heartsEl.appendChild(n); heartEls.push(d); heartCountEl = n;
+  }
+}
+function heartBurst(idx) {
+  const el = state.maxHearts <= 5 ? heartEls[idx] : heartEls[0];
+  if (!el) return;
+  el.classList.remove('inflate'); void el.offsetWidth; el.classList.add('inflate');
+  setTimeout(() => {
+    const r = el.getBoundingClientRect(), wr = ws.getBoundingClientRect();
+    heartPixels(r.left - wr.left, r.top - wr.top, r.width, r.height);
+    el.classList.remove('inflate');
+    if (state.maxHearts <= 5) el.classList.add('empty');
+    else { heartCountEl.textContent = 'x' + state.hearts; if (state.hearts <= 0) el.classList.add('empty'); }
+  }, 190);
+}
+function heartPixels(x, y, w, h) {
+  const cw = w / 7, ch = h / 6, size = Math.max(3, Math.round(cw));
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 7; c++) {
+    const k = HEART[r][c]; if (k === '.') continue;
+    for (let n = 0; n < 2; n++) {
+      fxParticles.push({ x: x + c * cw + rand(0, cw / 2), y: y + r * ch + rand(0, ch / 2), vx: (c - 3) * rand(35, 95) + rand(-45, 45),
+        vy: (r - 2.5) * rand(25, 60) - rand(140, 300), g: 720, life: rand(0.8, 1.35), max: 1.35, s: n ? Math.max(2, size - 1) : size, c: HEART_COL[k], drag: 0.99 });
+    }
+  }
+  for (let k = 0; k < 12; k++) {
+    const a = rand(0, Math.PI * 2), sp = rand(120, 320);
+    fxParticles.push({ x: x + w / 2, y: y + h / 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 300, life: rand(0.25, 0.5), max: 0.5, s: 2, c: '#ffe1e7', drag: 0.94 });
+  }
+  fxFloats.push({ text: '-1', x: x + w / 2, y: y + h + 14, vy: 26, life: 0.9, max: 0.9, c: '#ff5a6e', size: 12 });
+}
+
+/* ───────── 픽셀 폭발 ───────── */
+const oc = document.createElement('canvas');
+const octx = oc.getContext('2d', { willReadFrequently: true });
+function pxBorder(g, x, y, w, h, b) {
+  g.fillRect(x + b * 2, y, w - b * 4, b); g.fillRect(x + b * 2, y + h - b, w - b * 4, b);
+  g.fillRect(x, y + b * 2, b, h - b * 4); g.fillRect(x + w - b, y + b * 2, b, h - b * 4);
+  g.fillRect(x + b, y + b, b, b); g.fillRect(x + w - 2 * b, y + b, b, b);
+  g.fillRect(x + b, y + h - 2 * b, b, b); g.fillRect(x + w - 2 * b, y + h - 2 * b, b, b);
+}
+function pxFill(g, x, y, w, h) { g.fillRect(x + 4, y, w - 8, h); g.fillRect(x, y + 4, w, h - 8); g.fillRect(x + 2, y + 2, w - 4, h - 4); }
+function shatter(e, bad, hit) {
+  const w = Math.ceil(e.w) + 4, h = Math.ceil(e.h) + 4;
+  oc.width = w; oc.height = h;
+  octx.clearRect(0, 0, w, h);
+  octx.fillStyle = bad ? '#ff4d5e' : e.color;
+  pxBorder(octx, 2, 2, Math.ceil(e.w), e.h, 2);
+  octx.font = `700 ${e.fsz}px ${MONO}`; octx.textBaseline = 'middle';
+  octx.fillText(e.text, 2 + (e.w - e.tw) / 2, 2 + e.h / 2 + 1);
+  let data;
+  try { data = octx.getImageData(0, 0, w, h).data; } catch (err) { return; }
+  const cell = L.ps >= 3 ? 4 : 3, half = cell >> 1;
+  const cx = hit ? hit.x : e.x + e.w / 2, cy = hit ? hit.y : e.y + e.h / 2;
+  const ox = Math.round(e.x) - 2, oy = Math.round(e.y) - 2;
+  for (let y = 0; y < h; y += cell) for (let x = 0; x < w; x += cell) {
+    const i = ((Math.min(h - 1, y + half)) * w + Math.min(w - 1, x + half)) * 4;
+    if (data[i + 3] < 90) continue;
+    const px = ox + x, py = oy + y;
+    const ang = Math.atan2(py - cy, px - cx) + rand(-0.55, 0.55);
+    const sp = bad ? rand(30, 150) : rand(90, 340);
+    const col = bad ? (Math.random() < 0.6 ? '#ff4d5e' : '#8a2a3c') : `rgb(${data[i]},${data[i + 1]},${data[i + 2]})`;
+    const life = rand(0.55, 1.05);
+    particles.push({ x: px, y: py, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - (bad ? 0 : rand(40, 150)), g: bad ? 320 : 430, life, max: life, s: cell, c: col, drag: 0.985 });
+  }
+  if (!bad) for (let k = 0; k < 18; k++) {
+    const a = rand(0, Math.PI * 2), sp = rand(140, 420);
+    particles.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 200, life: rand(0.2, 0.5), max: 0.5, s: 2, c: pick(['#ffffff', '#fff3a8', '#ffd166']), drag: 0.94 });
+  }
+  if (particles.length > 2600) particles.splice(0, particles.length - 2600);
+}
+
+/* ───────── 화면 연출 ───────── */
+function addFloat(text, x, y, c, size, life = 0.95) {
+  ctx.font = `${size}px ${PXF}`;
+  const half = ctx.measureText(text).width / 2 + 6;
+  floats.push({ text, x: clamp(x, L.sx + half, L.sx + L.sw - half), y, vy: -46, life, max: life, c, size });
+}
+function shake(mag, t) { if (reduceMotion) return; state.shakeMag = mag; state.shakeT = t; }
+function retrigger(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+function redFlash() { retrigger(flashEl, 'on'); }
+function flashInput(kind) {
+  inwrap.classList.remove('bad', 'good'); void inwrap.offsetWidth; inwrap.classList.add(kind);
+  clearTimeout(flashInput.t); flashInput.t = setTimeout(() => inwrap.classList.remove('bad', 'good'), kind === 'bad' ? 420 : 260);
+}
+function toast(msg, kr) { toastEl.textContent = msg; toastEl.className = ''; void toastEl.offsetWidth; toastEl.className = 'show' + (kr ? ' kr' : ''); }
+function showCountdown(txt) { cdEl.textContent = txt; cdEl.className = ''; void cdEl.offsetWidth; cdEl.className = txt === 'GO!' ? 'go' : 'show'; }
+
+/* ───────── HUD ───────── */
+function updateHUD() {
+  comboVal.textContent = state.combo >= 1 ? 'x' + state.combo : '-';
+  comboBox.classList.toggle('on', state.combo >= 2);
+  lvTag.textContent = state.correct + '/' + WORDS.length;
+}
+function bumpCombo() { retrigger(comboBox, 'bump'); }
+function rollScore(dt) {
+  if (state.shownScore === state.score) return;
+  const diff = state.score - state.shownScore;
+  state.shownScore = diff > 0 ? Math.min(state.score, state.shownScore + Math.max(1, Math.ceil(diff * Math.min(1, dt * 12)))) : state.score;
+  scoreVal.textContent = fmt6(state.shownScore);
+}
+function setMuteIcon() { btnMute.innerHTML = settings.sound ? ICONS.soundOn : ICONS.soundOff; btnMute.setAttribute('aria-label', settings.sound ? '효과음 끄기' : '효과음 켜기'); }
+function setPauseIcon(paused) { btnPause.innerHTML = paused ? ICONS.play : ICONS.pause; }
+function setSettingsIcon() {
+  btnSettings.innerHTML = ICONS.gear;
+  btnSettings.classList.remove('locked');
+}
+
+/* ───────── 그리기 ───────── */
+const SHIP = ['.......W.......', '......WMW......', '......MCM......', '.....MMCMM.....', '.....MMMMM.....',
+              '..P..MMMMM..P..', '..P.BMMMMMB.P..', '.PPBBMMMMMBBPP.', 'PPBBBMDDDMBBBPP', 'P...BB...BB...P'];
+const SHIP_COL = { W: '#ffffff', M: '#4ef2b0', C: '#5ee7ff', B: '#1fa88f', P: '#ff7ac8', D: '#0d2b33' };
+const FLAME = ['#fff6b0', '#ffd166', '#ff8a3d', '#ff4d5e'];
+function drawShip() {
+  const ps = L.ps, w = 15 * ps;
+  const lean = clamp((ship.tx - ship.x) / 40, -1, 1);
+  const x0 = Math.round(ship.x - w / 2), y0 = Math.round(L.shipY + ship.recoil * ps * 1.5);
+  const fl = 1 + ((state.time * 24) | 0) % 3;
+  for (const c of [4, 9]) for (let k = 0; k <= fl; k++) {
+    ctx.fillStyle = FLAME[Math.min(3, k)];
+    if (k < 2) ctx.fillRect(x0 + c * ps, y0 + (10 + k) * ps, 2 * ps, ps);
+    else ctx.fillRect(x0 + c * ps + ((k + c) % 2) * ps, y0 + (10 + k) * ps, ps, ps);
+  }
+  for (let r = 0; r < SHIP.length; r++) {
+    const row = SHIP[r], sh = Math.round(lean * (SHIP.length - r) * 0.22) * ps;
+    for (let c = 0; c < row.length; c++) {
+      const ch = row[c]; if (ch === '.') continue;
+      ctx.fillStyle = SHIP_COL[ch];
+      ctx.fillRect(x0 + c * ps + sh, y0 + r * ps, ps, ps);
+    }
+  }
+  if (ship.flash > 0) {
+    ctx.globalAlpha = ship.flash; ctx.fillStyle = '#ffffff';
+    ctx.fillRect(Math.round(ship.x) - ps * 2, y0 - ps * 3, ps * 4, ps * 3);
+    ctx.globalAlpha = 1;
+  }
+}
+function drawFloor() {
+  ctx.fillStyle = 'rgba(78,242,176,0.2)';
+  const y = Math.round(L.floorY);
+  for (let x = Math.round(L.sx) + 2; x < L.sx + L.sw; x += 8) ctx.fillRect(x, y, 4, 2);
+}
+function drawEnemy(e) {
+  let alpha = state.phase === 'title' ? 0.3 : 1;
+  if (e.state === 'sink') alpha *= Math.max(0, 1 - e.sinkT / 0.35);
+  if (alpha <= 0) return;
+  const x = Math.round(e.x), y = Math.round(e.y), w = e.w, h = e.h;
+  const reveal = e.state === 'reveal';
+  const col = reveal ? '#ff5a6e' : e.color;
+  const hl = !!typed && e.state === 'fall' && state.qState === 'active' && e.key.startsWith(typed);
+  ctx.globalAlpha = alpha;
+  if (reveal) {
+    const pulse = 0.5 + 0.5 * Math.sin(e.revealT * 18);
+    ctx.fillStyle = `rgba(255,77,94,${0.16 + 0.2 * pulse})`;
+    pxFill(ctx, x - 5, y - 5, w + 10, h + 10);
+  }
+  ctx.fillStyle = reveal ? 'rgba(62,8,20,0.94)' : 'rgba(9,11,30,0.86)';
+  pxFill(ctx, x, y, w, h);
+  ctx.fillStyle = col;
+  ctx.globalAlpha = alpha * (reveal || hl ? 1 : 0.55);
+  pxBorder(ctx, x, y, w, h, 2);
+  // 인베이더 느낌의 작은 더듬이와 다리 (2프레임 애니메이션)
+  ctx.globalAlpha = alpha * 0.75;
+  const f = ((state.time * 2.2 + e.id * 0.37) | 0) & 1;
+  const a1 = x + Math.round(w * 0.22), a2 = x + Math.round(w * 0.78) - 2;
+  ctx.fillRect(a1, y - 3, 2, 3); ctx.fillRect(a1 + (f ? -2 : 2), y - 5, 2, 2);
+  ctx.fillRect(a2, y - 3, 2, 3); ctx.fillRect(a2 + (f ? 2 : -2), y - 5, 2, 2);
+  ctx.fillRect(x + Math.round(w * 0.32) + (f ? -2 : 0), y + h, 2, 3);
+  ctx.fillRect(x + Math.round(w * 0.68) - 2 + (f ? 2 : 0), y + h, 2, 3);
+  ctx.globalAlpha = alpha;
+  ctx.font = `700 ${e.fsz}px ${MONO}`;
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  const tx = x + (w - e.tw) / 2, ty = y + h / 2 + 1;
+  ctx.fillStyle = col;
+  ctx.fillText(e.text, tx, ty);
+  if (hl) {   // 입력 중인 글자 강조 (입력한 글자로 시작하는 모든 단어에 똑같이 표시)
+    const pre = e.text.slice(0, typed.length);
+    const pw = ctx.measureText(pre).width;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(pre, tx, ty);
+    ctx.fillRect(Math.round(tx), y + h - 6, Math.round(pw), 2);
+  }
+  ctx.globalAlpha = 1;
+}
+function drawTrail(pts, fade) {
+  const n = pts.length; if (n < 2) return;
+  ctx.lineCap = 'round';
+  for (let i = 1; i < n; i++) {
+    const t = i / (n - 1);
+    ctx.strokeStyle = `rgba(94,231,255,${0.55 * t * t * fade})`;
+    ctx.lineWidth = 2 + 8 * t;
+    ctx.beginPath(); ctx.moveTo(pts[i - 1].x, pts[i - 1].y); ctx.lineTo(pts[i].x, pts[i].y); ctx.stroke();
+  }
+  for (let i = 1; i < n; i++) {
+    const t = i / (n - 1);
+    ctx.strokeStyle = `rgba(255,255,255,${0.9 * t * t * fade})`;
+    ctx.lineWidth = 1 + 2.5 * t;
+    ctx.beginPath(); ctx.moveTo(pts[i - 1].x, pts[i - 1].y); ctx.lineTo(pts[i].x, pts[i].y); ctx.stroke();
+  }
+  for (let i = n - 1; i >= 0; i -= 5) {   // 잔상
+    const t = i / (n - 1), s = Math.round(2 + 5 * t);
+    ctx.fillStyle = `rgba(255,122,200,${0.55 * t * fade})`;
+    ctx.fillRect(Math.round(pts[i].x - s / 2), Math.round(pts[i].y - s / 2), s, s);
+  }
+}
+const MISSILE = ['.W.', 'WWW', 'PPP', 'PPP', 'C.C'];
+const MISSILE_COL = { W: '#ffffff', P: '#ff7ac8', C: '#5ee7ff' };
+function drawMissiles() {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const t of trails) drawTrail(t.pts, t.life / t.max);
+  for (const m of missiles) if (m.launched) drawTrail(m.trail, 1);
+  for (const m of missiles) if (m.launched) {
+    const g = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, 16);
+    g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(0.4, 'rgba(94,231,255,0.35)'); g.addColorStop(1, 'rgba(94,231,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(m.x - 16, m.y - 16, 32, 32);
+  }
+  ctx.restore();
+  const p = L.ps;
+  for (const m of missiles) {
+    if (!m.launched) continue;
+    ctx.save();
+    ctx.translate(m.x, m.y); ctx.rotate(m.ang + Math.PI / 2);
+    for (let r = 0; r < MISSILE.length; r++) for (let c = 0; c < 3; c++) {
+      const ch = MISSILE[r][c]; if (ch === '.') continue;
+      ctx.fillStyle = MISSILE_COL[ch];
+      ctx.fillRect((c - 1.5) * p, (r - 1) * p, p, p);
+    }
+    ctx.restore();
+  }
+}
+function drawParticles() {
+  for (const q of particles) {
+    ctx.globalAlpha = clamp(q.life / q.max * 1.5, 0, 1);
+    ctx.fillStyle = q.c;
+    ctx.fillRect(Math.round(q.x), Math.round(q.y), q.s, q.s);
+  }
+  ctx.globalAlpha = 1;
+}
+function drawRings() {
+  for (const r of rings) {
+    ctx.globalAlpha = clamp(r.life / r.max, 0, 1);
+    ctx.fillStyle = r.c;
+    const n = 24;
+    for (let k = 0; k < n; k++) {
+      const a = k / n * Math.PI * 2;
+      ctx.fillRect(Math.round(r.x + Math.cos(a) * r.r) - 1, Math.round(r.y + Math.sin(a) * r.r) - 1, 3, 3);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+function drawFloats() {
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const f of floats) {
+    const k = 1 - f.life / f.max;
+    const sc = k < 0.12 ? 0.6 + k / 0.12 * 0.55 : k < 0.22 ? 1.15 - (k - 0.12) / 0.1 * 0.15 : 1;
+    ctx.font = `${Math.round(f.size * sc)}px ${PXF}`;
+    ctx.globalAlpha = clamp(f.life / f.max * 2.2, 0, 1);
+    ctx.lineWidth = 4; ctx.strokeStyle = '#05060f'; ctx.lineJoin = 'round';
+    ctx.strokeText(f.text, f.x, f.y);
+    ctx.fillStyle = f.c; ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+}
+function render() {
+  const d = L.dpr;
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  ctx.clearRect(0, 0, L.w, L.h);
+  drawStars();
+  let ox = 0, oy = 0;
+  if (state.shakeT > 0) { const m = state.shakeMag * (state.shakeT / 0.2); ox = Math.round(rand(-m, m)); oy = Math.round(rand(-m, m)); }
+  ctx.save(); ctx.translate(ox, oy);
+  if (state.phase !== 'title') drawFloor();
+  ctx.save(); ctx.beginPath(); ctx.rect(L.sx, L.sy, L.sw, L.sh); ctx.clip();
+  for (const e of enemies) drawEnemy(e);
+  ctx.restore();
+  drawRings(); drawMissiles(); drawParticles(); if (state.phase !== 'title') drawShip(); drawFloats();
+  ctx.restore();
+  // 하트 조각 전용 캔버스(맨 위)
+  fctx.setTransform(d, 0, 0, d, 0, 0);
+  fctx.clearRect(0, 0, L.w, L.h);
+  for (const q of fxParticles) {
+    fctx.globalAlpha = clamp(q.life / q.max * 1.6, 0, 1);
+    fctx.fillStyle = q.c;
+    fctx.fillRect(Math.round(q.x), Math.round(q.y), q.s, q.s);
+  }
+  fctx.textAlign = 'center'; fctx.textBaseline = 'middle';
+  for (const f of fxFloats) {
+    fctx.globalAlpha = clamp(f.life / f.max * 2, 0, 1);
+    fctx.font = `${f.size}px ${PXF}`;
+    fctx.lineWidth = 3; fctx.strokeStyle = '#05060f'; fctx.strokeText(f.text, f.x, f.y);
+    fctx.fillStyle = f.c; fctx.fillText(f.text, f.x, f.y);
+  }
+  fctx.globalAlpha = 1;
+}
+
+/* ───────── 업데이트 ───────── */
+function updateParticles(dt) {
+  const step = (arr) => {
+    for (const q of arr) {
+      const dr = Math.pow(q.drag, dt * 60);
+      q.vx *= dr; q.vy = q.vy * dr + q.g * dt;
+      q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt;
+    }
+  };
+  step(particles); step(fxParticles);
+  particles = particles.filter((q) => q.life > 0 && q.y < L.h + 20);
+  fxParticles = fxParticles.filter((q) => q.life > 0 && q.y < L.h + 20);
+  for (const f of floats) { f.y += f.vy * dt; f.vy *= Math.pow(0.9, dt * 60); f.life -= dt; }
+  floats = floats.filter((f) => f.life > 0);
+  for (const f of fxFloats) { f.y += f.vy * dt; f.life -= dt; }
+  fxFloats = fxFloats.filter((f) => f.life > 0);
+  for (const r of rings) { r.r += r.vr * dt; r.life -= dt; }
+  rings = rings.filter((r) => r.life > 0);
+  for (const t of trails) t.life -= dt;
+  trails = trails.filter((t) => t.life > 0);
+}
+function updateShip(dt) {
+  ship.x += (ship.tx - ship.x) * Math.min(1, dt * 12);
+  ship.recoil = Math.max(0, ship.recoil - dt * 6);
+  ship.flash = Math.max(0, ship.flash - dt * 6);
+}
+function updateCountdown(dt) {
+  state.countdownT += dt;
+  const t = state.countdownT;
+  for (const e of enemies) {
+    if (!e.intro) continue;
+    const k = clamp((t - e.intro.delay) / 0.55, 0, 1);
+    e.y = k <= 0 ? e.intro.from : lerp(e.intro.from, e.intro.to, easeOutBack(k));
+  }
+  const n = Math.floor(t / 0.6);
+  if (n !== state.cdStep && n <= 3) {
+    state.cdStep = n;
+    if (n < 3) { showCountdown(String(3 - n)); Sound.beep(520, 0.1); }
+    else { showCountdown('GO!'); Sound.beep(1040, 0.22); goPlaying(); }
+  }
+}
+function goPlaying() {
+  for (const e of enemies) if (e.intro) { e.y = e.intro.to; e.intro = null; }
+  state.phase = 'playing'; state.starBoost = 6;
+  state.qState = 'waiting'; state.qDelay = 0.05; state.qShown = '';
+}
+function step(dt) {
+  const ph = state.phase;
+  if (ph === 'paused') { updateStars(dt * 0.15); return; }
+  state.time += dt;
+  updateStars(dt);
+  if (ph === 'title') { updateEnemies(dt, true); spawnTick(dt, true); }
+  else if (ph === 'countdown') updateCountdown(dt);
+  else if (ph === 'playing') {
+    // 정답 연출만 낙하를 멈춘다. 오답 공개와 새 후보가 필요한 대기 중에는 계속 진행한다.
+    const hold = state.qState === 'firing' || (state.qState === 'waiting' && state.qShown === 'hit');
+    if (!hold) updateEnemies(dt, false);
+    spawnTick(dt, false);
+    questionTick(dt);
+    updateMissiles(dt);
+  }
+  else if (ph === 'over') { state.timeScale = Math.max(0.18, state.timeScale - dt * 1.3); const d = dt * state.timeScale; updateEnemies(d, false); updateMissiles(d); }
+  updateShip(dt); updateParticles(dt);
+  state.shakeT = Math.max(0, state.shakeT - dt);
+  state.starBoost = lerp(state.starBoost, 1, Math.min(1, dt * 2.2));
+  rollScore(dt);
+}
+let lastTs = 0;
+function frame(ts) {
+  requestAnimationFrame(frame);
+  const now = ts / 1000;
+  let dt = lastTs ? now - lastTs : 0.016;
+  lastTs = now;
+  dt = clamp(dt, 0, 0.05);
+  step(dt);
+  render();
+}
+
+/* ───────── 화면 전환 ───────── */
+const show = (id) => $(id).classList.add('show');
+const hide = (id) => $(id).classList.remove('show');
+function hideAll() { document.querySelectorAll('.overlay.show').forEach((o) => o.classList.remove('show')); }
+
+function startGame(label) {
+  ws.classList.remove('is-title');   // 입력창을 먼저 보이게 한 뒤
+  hideAll();
+  focusInput();                      // 사용자 터치 안에서 바로 포커스 → 모바일 자판이 올라옴
+  Sound.unlock();
+  state.mode = 'play';
+  if (label) state.bookLabel = label;
+  state.gameId++;
+  const c = cfg();
+  Object.assign(state, { score: 0, shownScore: 0, combo: 0, maxCombo: 0, correct: 0, level: 1, hearts: c.hearts, maxHearts: c.hearts,
+    qState: 'none', target: null, qDelay: 0, revealT: 0, qShown: '', countdownT: 0, cdStep: -1, timeScale: 1, spawnT: 0.6 });
+  state.wrongs = new Map(); state.solved = new Set();
+  missiles = []; particles = []; floats = []; rings = []; trails = []; fxParticles = []; fxFloats = [];
+  input.value = ''; typed = '';
+  goEl.classList.remove('show');
+  modeTag.textContent = state.bookLabel;
+  renderHearts(); updateHUD();
+  scoreVal.textContent = fmt6(0);
+  state.phase = 'countdown';
+  setSettingsIcon(); setPauseIcon(false);
+  setQ('준비하세요!', 'READY', 'ready');
+  measure();
+  seedEnemies();
+  Sound.start();
+}
+function goTitle() {
+  hideAll();
+  state.phase = 'title'; state.mode = 'play';
+  ws.classList.add('is-title'); ws.classList.remove('needkb');
+  goEl.classList.remove('show');
+  input.blur();
+  enemies = []; missiles = []; state.solved.clear();
+  setSettingsIcon();
+  show('titleScreen');
+  prefillName(false);
+  updateStartBtn();
+  renderWinners($('titleHof'));
+  updateBests();
+}
+function updateBests() {
+  $('bestP').textContent = fmtN(getBest());
+}
+function pause(auto) {
+  if (state.phase !== 'playing' && state.phase !== 'countdown') return;
+  state.prevPhase = state.phase; state.phase = 'paused';
+  $('pauseMsg').textContent = auto ? '다른 화면으로 이동해서 게임을 잠시 멈췄어요.' : '잠시 쉬어 가요. 준비되면 계속하기를 누르세요.';
+  input.value = ''; typed = '';
+  setPauseIcon(true);
+  show('pauseModal');
+}
+function resume() {
+  if (state.phase !== 'paused') return;
+  hide('settingsModal'); hide('pauseModal');
+  state.phase = state.prevPhase || 'playing';
+  setPauseIcon(false);
+  focusInput();
+}
+function autoPause() { if (state.phase === 'playing' || state.phase === 'countdown') pause(true); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+window.addEventListener('blur', autoPause);
+window.addEventListener('pagehide', autoPause);
+
+/* ───────── 게임 오버 / 결과 ───────── */
+function beginGameOver(cleared = false) {
+  if (state.phase !== 'playing') return;
+  state.phase = 'over'; state.timeScale = 1;
+  for (const title of [goEl, document.querySelector('#overScreen .go-title')]) {
+    title.textContent = cleared ? 'ALL CLEAR' : 'GAME OVER';
+    title.classList.toggle('cleared', cleared);
+  }
+  setTimeout(() => { goEl.classList.add('show'); if (cleared) Sound.levelUp(); else Sound.gameOver(); }, 650);
+  setTimeout(showResults, 2400);
+}
+async function showResults() {
+  goEl.classList.remove('show');
+  input.blur(); ws.classList.remove('needkb');
+  state.phase = 'result';
+  const prevBest = getBest();
+  const isNew = state.score > prevBest;
+  if (isNew) store.set(BEST_KEYS.all, state.score);
+  $('overMode').textContent = state.bookLabel;
+  $('overMode').className = 'chip';
+  $('stScore').textContent = fmtN(state.score);
+  $('stCorrect').textContent = fmtN(state.correct) + ' / ' + fmtN(WORDS.length);
+  $('stCombo').textContent = fmtN(state.maxCombo);
+  $('stBest').textContent = fmtN(Math.max(prevBest, state.score));
+  $('newRec').classList.toggle('show', isNew && state.score > 0);
+  const wl = [...state.wrongs.values()];
+  $('wrongN').textContent = wl.length ? `(${wl.length})` : '';
+  $('wrongList').innerHTML = wl.length
+    ? wl.map((w) => `<li><b>${esc(w.answer)}</b><span>${esc(w.question)}</span></li>`).join('')
+    : '<li class="none">틀린 단어가 없어요. 완벽해요!</li>';
+  const rr = $('rankRes');
+  {
+    show('overScreen');
+    if (state.submittedId === state.gameId) { renderWinners($('overHof')); return; }   // 한 게임은 한 번만 등록
+    state.submittedId = state.gameId;
+    rr.innerHTML = '순위 등록 중…';
+    try {
+      const p = state.player || { name: '이름 없음' };
+      const sub = await RankingService.submitScore({ studentId: p.studentId || null, name: p.name, score: state.score, correct: state.correct,
+        maxCombo: state.maxCombo, playedAt: new Date().toISOString(), rulesVersion: RULES_VERSION });
+      if (!sub || !sub.ok) throw new Error('save');
+      const my = await RankingService.getMyRanks(p);
+      state.myKey = my.key;
+      const lab = { day: '오늘', week: '이번 주', month: '이달' };
+      const wins = ['day', 'week', 'month'].filter((k) => my[k] && my[k].rank === 1);
+      const parts = ['day', 'week', 'month'].map((k) => my[k] ? `${lab[k]} <span class="rk">${my[k].rank}위</span>` : '').filter(Boolean);
+      const kept = my.month && my.month.score > state.score;
+      rr.innerHTML = `<div>순위 등록 완료! <span class="muted">(${esc(RankingRules.maskName(p.name))} · 이 기기 기준)</span></div><div>${parts.join(' · ')}</div>` +
+        (wins.length ? `<div class="win">★ ${wins.map((k) => ({ day: '오늘의 승자', week: '이번 주 승자', month: '이달의 승자' }[k])).join(' · ')} 등극! ★</div>` : '') +
+        (kept ? `<div class="muted">이번 점수보다 높은 이전 기록(${fmtN(my.month.score)}점)이 순위에 그대로 반영돼요.</div>` : '');
+      if (wins.length) Sound.record();
+    } catch (err) {
+      rr.innerHTML = '<span class="muted">이 기기에 순위를 저장하지 못했어요. 저장 공간을 확인해 주세요.</span>';
+    }
+  }
+  if (isNew && state.score > 0) Sound.record();
+  renderWinners($('overHof'));
+}
+async function renderWinners(root) {
+  const box = root.querySelector('.hof-cards');
+  let w = {};
+  try { w = await RankingService.getWinners(); } catch (e) { w = {}; }
+  const P = [['day', '오늘의 승자'], ['week', '이번 주 승자'], ['month', '이달의 승자']];
+  box.innerHTML = P.map(([p, label]) => {
+    const it = w[p];
+    return `<div class="hof-card ${p}"><div class="hof-period">${label}</div><div class="hof-crown">${CROWNS[p]}</div>` +
+      (it ? `<div class="hof-name">${esc(it.name)}</div><div class="hof-score">${fmtN(it.score)}</div>`
+          : `<div class="hof-name none">도전자 없음</div><div class="hof-score">-----</div>`) + '</div>';
+  }).join('');
+}
+
+/* ───────── 전체 순위 ───────── */
+async function renderRankList(period) {
+  document.querySelectorAll('#rankModal .tab').forEach((t) => t.classList.toggle('on', t.dataset.period === period));
+  $('rankRange').textContent = RankingRules.periodLabel(period);
+  const ol = $('rankList');
+  ol.innerHTML = '<li class="rank-empty">불러오는 중…</li>';
+  let rows = [];
+  try { rows = await RankingService.getLeaderboard(period, 10); } catch (e) { rows = []; }
+  const myKey = state.myKey || (state.player ? RankingRules.studentKey(state.player) : null);
+  ol.innerHTML = rows.length ? rows.map((r) => {
+    const me = myKey && r.key === myKey;
+    return `<li class="rank-row r${r.rank}${me ? ' me' : ''}"><span class="rk">${String(r.rank).padStart(2, '0')}</span>` +
+      `<span class="nm">${esc(r.name)}${me ? '<em>나</em>' : ''}</span><span class="sc">${fmtN(r.score)}</span></li>`;
+  }).join('') : '<li class="rank-empty">아직 기록이 없어요. 첫 번째 승자가 되어 보세요!</li>';
+}
+function openRanking() { show('rankModal'); renderRankList('day'); }
+
+/* ───────── 이름 / 단어장 선택 (시작 화면) ───────── */
+const nameInputEl = $('nameInput'), startBtn = $('startBtn'), daySel = $('daySel'), pwInput = $('pwInput'), bookMsg = $('bookMsg');
+const cut10 = (s) => Array.from(String(s || '').trim()).slice(0, 10).join('');
+function prefillName(force) {
+  if (!force && nameInputEl.value.trim()) return;
+  let raw = '';
+  try { raw = localStorage.getItem('dsskyStudentName_v1') || ''; } catch (e) { raw = ''; }
+  const prev = (state.player && state.player.name) || store.get(NAME_KEY, '') || '';
+  nameInputEl.value = cut10(raw) || cut10(prev);
+}
+function readName() {
+  const name = nameInputEl.value.trim().replace(/\s+/g, ' ');
+  const err = $('nameErr');
+  if (!name) { err.textContent = '이름을 입력해 주세요.'; nameInputEl.focus(); return null; }
+  if (Array.from(name).length > 10) { err.textContent = '이름은 10글자까지 입력할 수 있어요.'; nameInputEl.focus(); return null; }
+  err.textContent = '';
+  return name;
+}
+nameInputEl.addEventListener('input', () => { $('nameErr').textContent = ''; });
+
+const BOOKS = [
+  { id: 'toefl-all', label: 'TOEFL 전체', subject: '토플', all: true },
+  { id: 'toefl', label: 'TOEFL Day별', subject: '토플' },
+  { id: 'sat', label: 'SAT', subject: 'SAT' },
+  { id: 'mid', label: '중등 내신', subject: '교과서_중등', textbook: true },
+  { id: 'high', label: '고등 내신', subject: '교과서_고등', textbook: true }
+];
+const ENDPOINT_OK = typeof endpoint === 'string' && !!endpoint && !/^_+STUDY_ENDPOINT_+$/.test(endpoint);
+const FETCH_MS = 30000, MIN_WORDS = 4;
+const bk = { id: 'toefl-all', seq: 0, ctl: null, days: [], day: '', group: null, prepared: null, busy: false, loadingDays: false };
+const bookDef = () => BOOKS.find((b) => b.id === bk.id) || BOOKS[0];
+function setBookMsg(text, kind) { bookMsg.textContent = text; bookMsg.className = 'bookmsg' + (kind ? ' ' + kind : ''); }
+function updateStartBtn() {
+  startBtn.disabled = bk.busy || bk.loadingDays;
+  startBtn.textContent = bk.loadingDays ? '목록 불러오는 중…' : bk.busy ? '확인 중…'
+    : !bk.prepared ? '단어 불러오기' : '▶ 게임 시작';
+}
+function newCtl() { return window.AbortController ? new AbortController() : { abort() {}, signal: undefined }; }
+function abortBook() {   // 진행 중인 요청을 취소하고, 늦게 도착한 응답은 무시
+  bk.seq++;
+  if (bk.ctl) { try { bk.ctl.abort(); } catch (e) { /* 무시 */ } }
+  bk.ctl = null; bk.busy = false; bk.loadingDays = false;
+  updateStartBtn();
+}
+async function fetchJSON(url, opts, ctl) {
+  const timer = setTimeout(() => { try { ctl.abort(); } catch (e) { /* 무시 */ } }, FETCH_MS);
+  try {
+    const res = await fetch(url, Object.assign({ signal: ctl.signal, cache: 'no-store', credentials: 'omit' }, opts));
+    if (!res.ok) throw new Error('http ' + res.status);
+    return await res.json();
+  } finally { clearTimeout(timer); }
+}
+const dayLabel = (def, day) => (!def.textbook && /^\d+$/.test(day) ? 'Day ' + Number(day) : day);
+function groupFor(def, day) {
+  if (def.textbook) { const m = /[중고][1-3]/.exec(day); if (m) return m[0]; }
+  return def.subject;
+}
+function storedPw(def, group) {   // 읽기만 함 (새 비밀번호는 저장하지 않음)
+  try { return localStorage.getItem('dsskyPassword_v1:' + encodeURIComponent('voca:' + def.subject + ':' + group)) || ''; } catch (e) { return ''; }
+}
+function fillDaySel(placeholder, disabled) {
+  daySel.innerHTML = '';
+  const o = document.createElement('option'); o.value = ''; o.textContent = placeholder; daySel.appendChild(o);
+  const def = bookDef();
+  bk.days.forEach((d, i) => {
+    const op = document.createElement('option'); op.value = String(i);
+    op.textContent = dayLabel(def, d.day) + (d.count != null ? ` (${d.count}개)` : '');
+    daySel.appendChild(op);
+  });
+  daySel.value = ''; daySel.disabled = !!disabled;
+}
+function selectBook(id) {
+  const def = BOOKS.find((b) => b.id === id); if (!def) return;
+  if (state.phase !== 'title') return;
+  abortBook();
+  bk.id = id; bk.days = []; bk.day = ''; bk.group = null; bk.prepared = null;
+  updateStartBtn();
+  pwInput.value = '';
+  document.querySelectorAll('#bookTabs .bk').forEach((b) => b.classList.toggle('on', b.dataset.book === id));
+  $('bookOnline').classList.toggle('all', !!def.all);
+  if (def.all) {
+    bk.group = groupFor(def, '');
+    pwInput.value = storedPw(def, bk.group);
+    fillDaySel('Day / 단원 선택', true);
+    setBookMsg('TOEFL 모든 Day에서 출제합니다.');
+    return;
+  }
+  loadDays(def);
+}
+async function loadDays(def) {
+  fillDaySel('Day / 단원 선택', true);
+  if (!ENDPOINT_OK) { setBookMsg('단어장 서버가 아직 연결되지 않았어요.', 'err'); return; }
+  const seq = bk.seq, ctl = bk.ctl = newCtl();
+  bk.loadingDays = true;
+  updateStartBtn();
+  fillDaySel('불러오는 중…', true);
+  setBookMsg('목록을 불러오는 중…');
+  try {
+    const url = endpoint + (endpoint.indexOf('?') < 0 ? '?' : '&') + new URLSearchParams({ action: 'getVoca', subject: def.subject, view: 'days' }).toString();
+    const json = await fetchJSON(url, {}, ctl);
+    if (seq !== bk.seq) return;
+    const days = parseDays(json);
+    bk.loadingDays = false;
+    updateStartBtn();
+    if (!days || !days.length) { fillDaySel('Day / 단원 선택', true); setBookMsg('사용할 수 있는 Day가 없어요. 같은 단어장을 다시 눌러 재시도해 주세요.', 'err'); return; }
+    bk.days = days;
+    fillDaySel('Day / 단원 선택', false);
+    setBookMsg(def.textbook ? '단원을 고르고 비밀번호를 입력해 주세요.' : 'Day를 고르고 비밀번호를 입력해 주세요.');
+  } catch (e) {
+    if (seq !== bk.seq) return;
+    bk.loadingDays = false;
+    updateStartBtn();
+    fillDaySel('Day / 단원 선택', true);
+    setBookMsg('목록을 불러오지 못했어요. 같은 단어장을 다시 눌러 재시도해 주세요.', 'err');
+  }
+}
+function parseDays(json) {
+  if (!json || json.mode !== 'days' || !Array.isArray(json.days)) return null;
+  const seen = new Set(), out = [];
+  for (const d of json.days) {
+    if (!d) continue;
+    const day = String(d.day == null ? '' : d.day).trim();
+    if (!day || seen.has(day)) continue;
+    let count = null;
+    if (d.count != null && d.count !== '') { count = Number(d.count); if (!isFinite(count) || count < MIN_WORDS) continue; }
+    seen.add(day); out.push({ day, count });
+  }
+  return out;
+}
+daySel.addEventListener('change', () => {
+  const def = bookDef();
+  abortBook();
+  bk.prepared = null;
+  updateStartBtn();
+  const d = daySel.value === '' ? null : bk.days[Number(daySel.value)];
+  bk.day = d ? d.day : '';
+  if (!d) {
+    bk.group = null;
+    pwInput.value = '';
+    setBookMsg(def.textbook ? '단원을 선택해 주세요.' : 'Day를 선택해 주세요.');
+    return;
+  }
+  const g = groupFor(def, bk.day);
+  if (g !== bk.group) {
+    bk.group = g;
+    pwInput.value = storedPw(def, g);
+  }
+  setBookMsg(pwInput.value ? '저장된 비밀번호를 불러왔어요.' : '비밀번호를 입력해 주세요.');
+});
+pwInput.addEventListener('input', () => { if (bk.prepared || bk.busy) { bk.prepared = null; abortBook(); setBookMsg('비밀번호를 다시 확인해 주세요.'); } });
+
+const cleanText = (x) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim();
+const PLAYABLE = /^[A-Za-z]+(?:[ '\-][A-Za-z]+)*$/;
+function validateWords(rows, day) {
+  if (!Array.isArray(rows)) return [];
+  const seenA = new Set(), seenQ = new Set(), out = [];
+  for (const r of rows) {
+    if (!r || typeof r !== 'object') continue;
+    const rd = cleanText(r.day); if (day ? rd !== day : !rd) continue;
+    let q = cleanText(r.question), a = cleanText(r.answer).replace(/[‘’`´]/g, "'");
+    if (!HANGUL.test(q) && HANGUL.test(a)) { const t = q; q = a; a = t.replace(/[‘’`´]/g, "'"); }   // 열이 서로 바뀐 경우
+    // D열의 한글 뜻과 영영 정의를 모두 지원한다. E열은 타자로 입력할 영어 정답이다.
+    if ((!HANGUL.test(q) && !/[a-z]/i.test(q)) || !PLAYABLE.test(a) || a.length > 20 || norm(q) === norm(a)) continue;
+    const ka = norm(a), kq = q.replace(/\s+/g, '');
+    if (seenA.has(ka) || seenQ.has(kq)) continue;
+    seenA.add(ka); seenQ.add(kq);
+    out.push({ question: q, answer: a });
+  }
+  return out;
+}
+async function checkAndPrepare() {
+  const def = bookDef();
+  if (!ENDPOINT_OK) { setBookMsg('단어장 서버가 아직 연결되지 않았어요.', 'err'); return; }
+  if (bk.loadingDays) { setBookMsg('목록을 불러오는 중이에요. 잠시만 기다려 주세요.'); return; }
+  if (!def.all && !bk.day) { setBookMsg(def.textbook ? '단원을 선택해 주세요.' : 'Day를 선택해 주세요.', 'err'); return; }
+  const pw = pwInput.value;
+  if (!pw.trim()) { setBookMsg('비밀번호를 입력해 주세요.', 'err'); pwInput.focus(); return; }
+  const day = def.all ? '' : bk.day, subject = def.subject;
+  abortBook();
+  const seq = bk.seq, ctl = bk.ctl = newCtl();
+  bk.busy = true; updateStartBtn();
+  setBookMsg('비밀번호와 단어를 확인하는 중…');
+  try {
+    const body = new URLSearchParams({ action: 'checkVocaPassword', subject, day, password: pw, includeWords: def.all ? 'false' : 'true' });
+    const json = await fetchJSON(endpoint, { method: 'POST', body }, ctl);
+    if (seq !== bk.seq) return;
+    if (!json || json.ok !== true) { setBookMsg('비밀번호가 맞지 않아요. 다시 확인해 주세요.', 'err'); return; }
+    let rows = json.words;
+    if (def.all) {
+      setBookMsg('TOEFL 전체 단어를 불러오는 중…');
+      const url = endpoint + '?' + new URLSearchParams({ action: 'getVoca', subject });
+      rows = await fetchJSON(url, {}, ctl);
+      if (seq !== bk.seq) return;
+    }
+    const list = validateWords(rows, day);
+    if (list.length < MIN_WORDS) { setBookMsg(`플레이할 수 있는 단어가 부족해요. (${list.length}개)`, 'err'); return; }
+    bk.prepared = { subject, day, pw, words: list, label: def.all ? def.label : def.textbook ? day : `${def.id === 'toefl' ? 'TOEFL' : def.label} ${dayLabel(def, day)}` };
+    setBookMsg(`단어 ${list.length}개 준비 완료!`, 'ok');
+  } catch (e) {
+    if (seq !== bk.seq) return;
+    setBookMsg('서버에 연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.', 'err');
+  } finally {
+    if (seq === bk.seq) { bk.busy = false; updateStartBtn(); }
+  }
+}
+function startFromTitle() {
+  if (state.phase !== 'title' || bk.busy) return;
+  const name = readName(); if (!name) return;
+  const def = bookDef();
+  const p = bk.prepared;
+  if (!(p && p.subject === def.subject && p.day === bk.day && p.pw === pwInput.value)) { checkAndPrepare(); return; }   // 확인이 끝나면 한 번 더 눌러야 시작
+  const list = p.words, label = p.label;
+  if (setWords(list) < 2) { setBookMsg('플레이할 단어가 없어요.', 'err'); return; }
+  store.set(NAME_KEY, name);
+  if (!state.player || state.player.name !== name) state.myKey = null;
+  state.player = { studentId: (state.player && state.player.name === name && state.player.studentId) || null, name };
+  startGame(label);
+}
+[nameInputEl, pwInput].forEach((el) => el.addEventListener('keydown', (ev) => {
+  if ((ev.key === 'Enter' || ev.keyCode === 13) && !ev.isComposing) { ev.preventDefault(); startFromTitle(); }
+}));
+
+/* ───────── 설정 화면 ───────── */
+const S = { fall: $('s_fall'), countAuto: $('s_countAuto'), count: $('s_count'), missile: $('s_missile'), hearts: $('s_hearts'), sound: $('s_sound'), auto: $('s_auto') };
+$('autoCounts').textContent = `최대 컴퓨터 ${AUTO_COUNTS.desktop}개 · 태블릿 ${AUTO_COUNTS.tablet}개 · 휴대폰 ${AUTO_COUNTS.phone}개`;
+$('speedSteps').textContent = `정답 ${HITS_PER_LEVEL}개마다 낙하 속도가 조금씩 빨라져요`;
+function syncSettingsUI() {
+  S.fall.value = settings.fallSpeed; S.countAuto.checked = settings.wordCountAuto; S.count.value = settings.wordCount;
+  S.missile.value = settings.missileSpeed; S.hearts.value = settings.hearts; S.sound.checked = settings.sound; S.auto.checked = settings.autoDifficulty;
+  refreshSettingLabels();
+}
+function refreshSettingLabels() {
+  $('v_fall').textContent = 'LV ' + settings.fallSpeed;
+  $('d_fall').textContent = `처음 낙하 시간 약 ${Math.round(fallTimeFor(settings.fallSpeed))}초 (기본 LV ${DEFAULT_SETTINGS.fallSpeed})`;
+  $('v_count').textContent = settings.wordCountAuto ? '자동' : settings.wordCount + '개';
+  S.count.disabled = settings.wordCountAuto;
+  const real = countFor(settings);
+  const want = settings.wordCountAuto ? autoCount() : settings.wordCount;
+  $('d_count').textContent = `지금 화면에서는 최대 ${real}개가 보여요.` + (real < want ? ' (화면 공간에 맞춰 줄였어요)' : '');
+  $('v_missile').textContent = 'LV ' + settings.missileSpeed;
+  $('d_missile').textContent = `발사 후 명중까지 약 ${flightTimeFor(settings.missileSpeed).toFixed(2)}초 (기본 7)`;
+  $('v_hearts').textContent = '♥ x' + settings.hearts;
+  const inGame = state.phase === 'paused' || state.phase === 'playing' || state.phase === 'countdown';
+  $('d_hearts').textContent = inGame ? '바꾼 하트 수는 다음 게임부터 적용돼요.' : '게임을 시작할 때 받는 하트 수예요. (기본 3)';
+}
+S.fall.addEventListener('input', () => { settings.fallSpeed = +S.fall.value; saveSettings(); refreshSettingLabels(); });
+S.countAuto.addEventListener('change', () => { settings.wordCountAuto = S.countAuto.checked; saveSettings(); refreshSettingLabels(); });
+S.count.addEventListener('input', () => { settings.wordCount = +S.count.value; saveSettings(); refreshSettingLabels(); });
+S.missile.addEventListener('input', () => { settings.missileSpeed = +S.missile.value; saveSettings(); refreshSettingLabels(); });
+S.hearts.addEventListener('input', () => { settings.hearts = +S.hearts.value; saveSettings(); refreshSettingLabels(); });
+S.sound.addEventListener('change', () => { settings.sound = S.sound.checked; saveSettings(); setMuteIcon(); if (settings.sound) Sound.unlock(); });
+S.auto.addEventListener('change', () => { settings.autoDifficulty = S.auto.checked; saveSettings(); });
+function openSettings() { syncSettingsUI(); show('settingsModal'); }
+function onSettingsBtn() {
+  if (state.phase === 'title' || state.phase === 'result') { openSettings(); return; }
+  if (state.phase === 'playing' || state.phase === 'countdown') pause(false);
+  openSettings();
+}
+
+/* ───────── 버튼 동작 ───────── */
+const ACTIONS = {
+  start: () => startFromTitle(),
+  book: (b) => selectBook(b.dataset.book),
+  ranking: () => openRanking(),
+  rankTab: (b) => renderRankList(b.dataset.period),
+  rankClose: () => hide('rankModal'),
+  settings: () => onSettingsBtn(),
+  settingsClose: () => hide('settingsModal'),
+  settingsReset: () => { settings = Object.assign({}, DEFAULT_SETTINGS); saveSettings(); syncSettingsUI(); setMuteIcon(); toast('설정을 처음 값으로 되돌렸어요', true); },
+  pause: () => { if (state.phase === 'paused') resume(); else pause(false); },
+  resume: () => resume(),
+  mute: () => { settings.sound = !settings.sound; saveSettings(); setMuteIcon(); if (settings.sound) { Sound.unlock(); Sound.blip(); } S.sound.checked = settings.sound; },
+  retry: () => startGame(state.bookLabel),
+  games: () => { location.href = 'games.html'; },
+  home: () => goTitle()
+};
+ws.addEventListener('pointerdown', (ev) => { if (ev.target.closest('.keep')) ev.preventDefault(); });   // 게임 중 버튼을 눌러도 자판이 내려가지 않게
+ws.addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-act]');
+  if (!b || b.disabled) return;
+  const fn = ACTIONS[b.dataset.act];
+  if (fn) { ev.preventDefault(); fn(b, ev); }
+});
+document.addEventListener('touchmove', (ev) => { if (!ev.target.closest('.overlay, .qtext.wrap')) ev.preventDefault(); }, { passive: false });
+
+/* ───────── 시작 ───────── */
+if (window.visualViewport) {
+  visualViewport.addEventListener('resize', applyViewport);
+  visualViewport.addEventListener('scroll', applyViewport);
+}
+window.addEventListener('resize', applyViewport);
+window.addEventListener('orientationchange', () => setTimeout(applyViewport, 250));
+if (window.ResizeObserver) new ResizeObserver(() => measure()).observe(stageEl);
+if (document.fonts) {
+  document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', () => {
+    for (const e of enemies) { const cx = e.x + e.w / 2; measureEnemy(e); e.x = cx - e.w / 2; }
+    fitQuestion();
+  });
+}
+setMuteIcon();
+applyViewport();
+prefillName(true);
+selectBook('toefl-all');
+goTitle();
+requestAnimationFrame(frame);
+
+/* ───────── 홈페이지 통합용 공개 함수 ─────────
+   WordShooter.setWords([{question, answer}, ...])  단어장 교체 (구글 시트 연동 시)
+   WordShooter.setPlayer({ studentId, name })        로그인한 학생 정보 → 시작 화면 이름 칸에 채워짐 */
+window.WordShooter = {
+  version: '1.1-trial',
+  setWords,
+  getWords: () => WORDS.map((w) => ({ question: w.question, answer: w.answer })),
+  setPlayer: (p) => {
+    state.player = p && p.name ? { studentId: p.studentId || null, name: String(p.name), fromLogin: true } : null; state.myKey = null;
+    if (state.player) nameInputEl.value = cut10(state.player.name);
+  },
+  getState: () => ({ phase: state.phase, mode: state.mode, qState: state.qState, target: state.target ? state.target.text : null,
+    score: state.score, hearts: state.hearts, combo: state.combo, correct: state.correct, level: state.level,
+    words: enemies.length, wordCount: targetCount(), lanes: L.laneN, playH: Math.round(L.playH) }),
+  ranking: RankingService,
+  rules: RankingRules
+};
+})();
+</script>
+</body>
+</html>
