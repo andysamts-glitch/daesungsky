@@ -230,7 +230,8 @@ button{font:inherit;color:inherit}
   box-shadow:0 -3px 0 0 #6b5310,0 3px 0 0 #6b5310,-3px 0 0 0 #6b5310,3px 0 0 0 #6b5310}
 .hof-head{font-family:var(--px);font-size:12px;color:var(--gold);letter-spacing:1px;text-shadow:2px 2px 0 #4a2a00}
 .hof-note{font-size:11px;color:var(--dim);margin:6px 0 12px}
-.hof-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:3px}
+.hof-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:3px;min-height:124px}
+.hof-cards:empty::before{content:'순위 불러오는 중…';grid-column:1/-1;align-self:center;color:var(--dim);font-size:13px}
 .hof-card{--c:var(--cyan);background:#0c1230;padding:11px 5px 10px;text-align:center;min-width:0;
   box-shadow:0 -3px 0 0 var(--c),0 3px 0 0 var(--c),-3px 0 0 0 var(--c),3px 0 0 0 var(--c)}
 .hof-card.week{--c:var(--pink)}
@@ -394,7 +395,7 @@ input[type=range]:disabled{opacity:.35;cursor:default}
 
       <section class="hof" id="titleHof">
         <div class="hof-head"><i class="blink">★</i> HALL OF FAME <i class="blink">★</i></div>
-        <div class="hof-note">이 기기 기준 · 한 게임 최고 점수 · 일본 시간(JST)</div>
+        <div class="hof-note">전체 학생 통합 순위 · 한 판 최고점 · 일본 시간</div>
         <div class="hof-cards"></div>
         <button class="btn sm gold" data-act="ranking">전체 순위 보기</button>
       </section>
@@ -416,13 +417,13 @@ input[type=range]:disabled{opacity:.35;cursor:default}
       <label class="tfield"><span>이름</span>
         <input id="nameInput" type="text" maxlength="10" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"
                enterkeyhint="go" placeholder="예: 김민준" aria-label="이름 (최대 10글자)"></label>
-      <div class="hint">순위표에는 앞 두 글자만 보여요. · 순위는 이 기기 기준이에요.</div>
+      <div class="hint">순위표에는 이름이 최대 두 글자만 표시됩니다.</div>
       <div class="err" id="nameErr"></div>
       <button class="btn gold startbtn" id="startBtn" data-act="start">▶ 게임 시작</button>
       <div class="title-foot">
         <button class="btn sm ghost" type="button" data-act="games">게임 목록</button>
         <button class="btn sm ghost" data-act="settings" id="titleSettingsBtn">설정</button>
-        <div class="bests">최고 점수<b id="bestP">0</b></div>
+        <div class="bests">기기 최고점<b id="bestP">0</b></div>
       </div>
       <div class="howto">위에 나온 <b>한국어 뜻이나 영어 정의</b>에 맞는 영어 단어를 타이핑하면 <b>엔터 없이 자동 발사!</b><br>
         틀린 단어 + Enter, 또는 정답 단어가 바닥에 닿으면 하트 −1</div>
@@ -488,7 +489,7 @@ input[type=range]:disabled{opacity:.35;cursor:default}
       <div class="rank-range" id="rankRange"></div>
       <ol class="rank-list" id="rankList"></ol>
       <div class="rank-foot">일본 시간 기준 · 오늘은 매일 0시, 이번 주는 월요일 0시, 이달은 매월 1일 0시에 새로 시작<br>
-        이 기기 기준 · 한 게임에서 얻은 최고 점수 · 학생마다 최고 기록 하나만 반영</div>
+        단어장과 설정에 관계없이 학생별 한 판 최고점만 반영</div>
       <div class="row"><button class="btn" data-act="rankClose">닫기</button></div>
     </div>
   </div>
@@ -502,13 +503,13 @@ input[type=range]:disabled{opacity:.35;cursor:default}
         <div class="big"><span>최종 점수</span><b id="stScore">0</b></div>
         <div><span>정답 수</span><b id="stCorrect">0</b></div>
         <div><span>최고 콤보</span><b id="stCombo">0</b></div>
-        <div><span>최고 점수</span><b id="stBest">0</b></div>
+        <div><span>기기 최고점</span><b id="stBest">0</b></div>
       </div>
       <div class="newrec" id="newRec">★ NEW RECORD! ★</div>
       <div class="rankres" id="rankRes"></div>
       <section class="hof" id="overHof">
         <div class="hof-head"><i class="blink">★</i> HALL OF FAME <i class="blink">★</i></div>
-        <div class="hof-note">이 기기 기준 · 한 게임 최고 점수 · 일본 시간(JST)</div>
+        <div class="hof-note">전체 학생 통합 순위 · 한 판 최고점 · 일본 시간</div>
         <div class="hof-cards"></div>
         <button class="btn sm gold" data-act="ranking">전체 순위 보기</button>
       </section>
@@ -525,17 +526,13 @@ const endpoint = "https://script.google.com/macros/s/AKfycbxLRohgJOLdKADjTIj_BVP
 
 <!-- =====================================================================
      [2] 순위 시스템 모듈 (게임 로직과 분리)
-     - RankingRules  : 기간 계산(일본 시간), 이름 가리기, 학생별 최고 기록 1개 등 규칙
-     - RankingService: 순위 불러오기/저장하기
-         ★ 표시가 있는 fetchRecords(), submitScore() 두 함수만 서버 호출로 바꾸면
-           외부 서버의 순위를 불러오고 저장할 수 있습니다. (둘 다 Promise를 돌려줌)
-     - 현재: 이 기기(localStorage)에 저장된 기록만 사용 (예시 데이터 없음)
+     - RankingRules  : 기간 계산(일본 시간), 이름 가리기 규칙
+     - RankingService: 서버 공통 순위 불러오기/저장하기 (게임 스크립트 안에 있음)
      ===================================================================== -->
 <script>
 /* 자동 단어 수 / 난이도 상승 기준 */
 const AUTO_COUNTS = { desktop: 10, tablet: 8, phone: 6 };
 const HITS_PER_LEVEL = 5;
-const RULES_VERSION = 'single-v1';
 
 const RankingRules = (() => {
   const JST = 9 * 60 * 60 * 1000;          // 일본 시간 = UTC+9 (서머타임 없음)
@@ -575,98 +572,9 @@ const RankingRules = (() => {
     if (!ch.length) return '***';
     return ch.length >= 3 ? ch.slice(0, 2).join('') + '*' : ch[0] + '*';
   }
-  /* 같은 학생 구분: 서버 연동 후에는 studentId(로그인 아이디)를 쓰고, 체험판에서는 이름으로 구분 */
-  function studentKey(rec) {
-    if (rec && rec.studentId) return 'id:' + rec.studentId;
-    return 'name:' + String((rec && rec.name) || '').trim().toLowerCase().replace(/\s+/g, '');
-  }
-  /* 학생마다 최고 기록 하나만 남김 (점수가 같으면 먼저 세운 기록) */
-  function bestPerStudent(records) {
-    const map = new Map();
-    for (const r of records) {
-      const k = studentKey(r), cur = map.get(k);
-      if (!cur || r.score > cur.score || (r.score === cur.score && Date.parse(r.playedAt) < Date.parse(cur.playedAt))) map.set(k, r);
-    }
-    return [...map.values()];
-  }
-  function inPeriod(rec, period, now) {
-    const t = Date.parse(rec.playedAt);
-    return t >= periodStart(period, now) && t < periodEnd(period, now);
-  }
-  function sortedBest(records, period, now) {
-    return bestPerStudent(records.filter((r) => inPeriod(r, period, now)))
-      .sort((a, b) => b.score - a.score || Date.parse(a.playedAt) - Date.parse(b.playedAt));
-  }
-  /* 기간별 순위표 (화면에는 가린 이름만 전달) */
-  function leaderboard(records, period, now = Date.now(), limit = 10) {
-    return sortedBest(records, period, now).slice(0, limit).map((r, i) => ({
-      rank: i + 1, key: studentKey(r), name: maskName(r.name), score: r.score,
-      correct: r.correct, maxCombo: r.maxCombo, playedAt: r.playedAt
-    }));
-  }
-  function rankOf(records, period, key, now = Date.now()) {
-    const list = sortedBest(records, period, now);
-    const i = list.findIndex((r) => studentKey(r) === key);
-    return i < 0 ? null : { rank: i + 1, score: list[i].score, total: list.length };
-  }
-  return { JST_OFFSET_MS: JST, periodStart, periodEnd, periodKey, periodLabel, maskName, studentKey, bestPerStudent, leaderboard, rankOf };
+  return { JST_OFFSET_MS: JST, periodStart, periodEnd, periodKey, periodLabel, maskName };
 })();
 
-const RankingService = (() => {
-  const LOCAL_KEY = 'wordShooter.rankedRecords.v1';
-  function loadLocal() {
-    try {
-      const v = JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]');
-      return Array.isArray(v) ? v.filter((r) => r && !r.demo && isFinite(r.score) && isFinite(Date.parse(r.playedAt)) && String(r.name || '').trim()) : [];
-    } catch (e) { return []; }
-  }
-  function saveLocal(list) {
-    // 이번 주·이번 달 순위에 쓰이는 기록만 남긴다 (오래된 기록 정리)
-    const since = Math.min(RankingRules.periodStart('week'), RankingRules.periodStart('month'));
-    const keep = list.filter((r) => Date.parse(r.playedAt) >= since).slice(-1500);
-    try { localStorage.setItem(LOCAL_KEY, JSON.stringify(keep)); return true; } catch (e) { return false; }
-  }
-
-  /* ★ [서버 연동 시 교체 1] 이번 달 순위 기록 불러오기
-     예) const res = await fetch(API + '/ranking/records?since=' + RankingRules.periodStart('month'));
-         return await res.json();   // [{ studentId, name, score, correct, maxCombo, playedAt(ISO 문자열) }, ...]
-     (서버가 기간별 TOP 10을 직접 계산해 준다면 getLeaderboard/getWinners 도 서버 호출로 바꿔도 됩니다.) */
-  async function fetchRecords() {
-    return loadLocal();
-  }
-
-  /* ★ [서버 연동 시 교체 2] 완료한 게임 기록 저장 (게임이 끝날 때마다 한 번)
-     예) await fetch(API + '/ranking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(record) });
-     실제 서비스에서는 서버에서 로그인 학생 확인과 점수 검증을 함께 하는 것이 안전합니다. */
-  async function submitScore(entry) {
-    const record = {
-      id: 'local-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-      studentId: entry.studentId || null,
-      name: Array.from(String(entry.name || '').trim()).slice(0, 10).join(''),
-      score: Math.max(0, Math.floor(entry.score) || 0),
-      correct: entry.correct | 0,
-      maxCombo: entry.maxCombo | 0,
-      playedAt: entry.playedAt || new Date().toISOString(),
-      rulesVersion: entry.rulesVersion || RULES_VERSION
-    };
-    const list = loadLocal(); list.push(record);
-    return { ok: saveLocal(list), record };
-  }
-
-  async function getLeaderboard(period, limit = 10) {
-    return RankingRules.leaderboard(await fetchRecords(), period, Date.now(), limit);
-  }
-  async function getWinners() {
-    const recs = await fetchRecords(), now = Date.now();
-    const top = (p) => RankingRules.leaderboard(recs, p, now, 1)[0] || null;
-    return { day: top('day'), week: top('week'), month: top('month') };
-  }
-  async function getMyRanks(player) {
-    const recs = await fetchRecords(), now = Date.now(), key = RankingRules.studentKey(player);
-    return { key, day: RankingRules.rankOf(recs, 'day', key, now), week: RankingRules.rankOf(recs, 'week', key, now), month: RankingRules.rankOf(recs, 'month', key, now) };
-  }
-  return { fetchRecords, submitScore, getLeaderboard, getWinners, getMyRanks };
-})();
 </script>
 
 <!-- =====================================================================
@@ -1302,6 +1210,7 @@ function fire(e) {
   input.value = ''; typed = '';
   state.solved.add(e.key);
   state.correct = state.solved.size; state.combo++; state.maxCombo = Math.max(state.maxCombo, state.combo);
+  if (state.combo === 1) state.runs.push(1); else state.runs[state.runs.length - 1] = state.combo;
   updateHUD(); if (state.combo >= 2) bumpCombo();
   qframe.classList.remove('pop'); qframe.classList.add('lock'); qLabel.textContent = 'LOCK ON!';
   flashInput('good');
@@ -1822,7 +1731,7 @@ function startGame(label) {
   Sound.unlock();
   state.mode = 'play';
   if (label) state.bookLabel = label;
-  state.gameId++;
+  state.gameId++; state.runs = [];
   const c = cfg();
   Object.assign(state, { score: 0, shownScore: 0, combo: 0, maxCombo: 0, correct: 0, level: 1, hearts: c.hearts, maxHearts: c.hearts,
     qState: 'none', target: null, qDelay: 0, revealT: 0, qShown: '', countdownT: 0, cdStep: -1, timeScale: 1, spawnT: 0.6 });
@@ -1912,39 +1821,42 @@ async function showResults() {
     show('overScreen');
     if (state.submittedId === state.gameId) { renderWinners($('overHof')); return; }   // 한 게임은 한 번만 등록
     state.submittedId = state.gameId;
-    rr.innerHTML = '순위 등록 중…';
-    try {
-      const p = state.player || { name: '이름 없음' };
-      const sub = await RankingService.submitScore({ studentId: p.studentId || null, name: p.name, score: state.score, correct: state.correct,
-        maxCombo: state.maxCombo, playedAt: new Date().toISOString(), rulesVersion: RULES_VERSION });
-      if (!sub || !sub.ok) throw new Error('save');
-      const my = await RankingService.getMyRanks(p);
-      state.myKey = my.key;
-      const lab = { day: '오늘', week: '이번 주', month: '이달' };
-      const wins = ['day', 'week', 'month'].filter((k) => my[k] && my[k].rank === 1);
-      const parts = ['day', 'week', 'month'].map((k) => my[k] ? `${lab[k]} <span class="rk">${my[k].rank}위</span>` : '').filter(Boolean);
-      const kept = my.month && my.month.score > state.score;
-      rr.innerHTML = `<div>순위 등록 완료! <span class="muted">(${esc(RankingRules.maskName(p.name))} · 이 기기 기준)</span></div><div>${parts.join(' · ')}</div>` +
-        (wins.length ? `<div class="win">★ ${wins.map((k) => ({ day: '오늘의 승자', week: '이번 주 승자', month: '이달의 승자' }[k])).join(' · ')} 등극! ★</div>` : '') +
-        (kept ? `<div class="muted">이번 점수보다 높은 이전 기록(${fmtN(my.month.score)}점)이 순위에 그대로 반영돼요.</div>` : '');
-      if (wins.length) Sound.record();
-    } catch (err) {
-      rr.innerHTML = '<span class="muted">이 기기에 순위를 저장하지 못했어요. 저장 공간을 확인해 주세요.</span>';
+    const gameId = state.gameId, p = state.player, ticket = p && p.ticket;
+    if (!ticket) rr.innerHTML = '<span class="muted">통합 순위가 아직 연결되지 않아 이번 점수는 등록되지 않았어요.</span>';
+    else if (state.score <= 0) rr.innerHTML = '<span class="muted">0점은 순위에 등록되지 않아요.</span>';
+    else {
+      rr.innerHTML = '순위 등록 중…';
+      try {
+        const res = await RankingService.submitScore(ticket, state.runs);
+        if (state.gameId !== gameId || state.phase !== 'result') return;
+        const my = RankingService.getMyRanks(res.key, res.board);
+        const lab = { day: '오늘', week: '이번 주', month: '이달' }, ps = Object.keys(lab);
+        const wins = ps.filter((k) => my[k] && my[k].rank === 1);
+        const parts = ps.map((k) => `${lab[k]} ` + (my[k] ? `<span class="rk">${my[k].rank}위</span>` : '10위 밖'));
+        const kept = my.month && my.month.score > res.score;
+        rr.innerHTML = `<div>통합 순위 <span class="muted">(${esc(RankingRules.maskName(p.name))})</span></div><div>${parts.join(' · ')}</div>` +
+          (wins.length ? `<div class="win">★ ${wins.map((k) => ({ day: '오늘의 승자', week: '이번 주 승자', month: '이달의 승자' }[k])).join(' · ')} 등극! ★</div>` : '') +
+          (kept ? `<div class="muted">이번 점수보다 높은 이전 기록(${fmtN(my.month.score)}점)이 순위에 그대로 반영돼요.</div>` : '');
+      } catch (err) {
+        if (state.gameId !== gameId || state.phase !== 'result') return;
+        rr.innerHTML = '<span class="muted">순위 등록을 확인하지 못했어요. 게임 목록에서 다시 접속해 주세요.</span>';
+      }
     }
   }
   if (isNew && state.score > 0) Sound.record();
   renderWinners($('overHof'));
 }
 async function renderWinners(root) {
-  const box = root.querySelector('.hof-cards');
-  let w = {};
-  try { w = await RankingService.getWinners(); } catch (e) { w = {}; }
+  const box = root.querySelector('.hof-cards'), seq = box._seq = (box._seq || 0) + 1;
+  let w = null;
+  try { w = await RankingService.getWinners(); } catch (e) { w = null; }
+  if (seq !== box._seq) return;
   const P = [['day', '오늘의 승자'], ['week', '이번 주 승자'], ['month', '이달의 승자']];
   box.innerHTML = P.map(([p, label]) => {
-    const it = w[p];
+    const it = w && w[p];
     return `<div class="hof-card ${p}"><div class="hof-period">${label}</div><div class="hof-crown">${CROWNS[p]}</div>` +
       (it ? `<div class="hof-name">${esc(it.name)}</div><div class="hof-score">${fmtN(it.score)}</div>`
-          : `<div class="hof-name none">도전자 없음</div><div class="hof-score">-----</div>`) + '</div>';
+          : `<div class="hof-name none">${w ? '도전자 없음' : '순위 미연결'}</div><div class="hof-score">-----</div>`) + '</div>';
   }).join('');
 }
 
@@ -1952,12 +1864,13 @@ async function renderWinners(root) {
 async function renderRankList(period) {
   document.querySelectorAll('#rankModal .tab').forEach((t) => t.classList.toggle('on', t.dataset.period === period));
   $('rankRange').textContent = RankingRules.periodLabel(period);
-  const ol = $('rankList');
+  const ol = $('rankList'), seq = ol._seq = (ol._seq || 0) + 1;
   ol.innerHTML = '<li class="rank-empty">불러오는 중…</li>';
-  let rows = [];
-  try { rows = await RankingService.getLeaderboard(period, 10); } catch (e) { rows = []; }
-  const myKey = state.myKey || (state.player ? RankingRules.studentKey(state.player) : null);
-  ol.innerHTML = rows.length ? rows.map((r) => {
+  let rows = null;
+  try { rows = await RankingService.getLeaderboard(period, 10); } catch (e) { rows = null; }
+  if (seq !== ol._seq) return;
+  const myKey = state.player && state.player.ticket ? state.player.ticket.key : null;
+  ol.innerHTML = !rows ? '<li class="rank-empty">순위 서버에 연결하지 못했어요. 잠시 후 다시 열어 주세요.</li>' : rows.length ? rows.map((r) => {
     const me = myKey && r.key === myKey;
     return `<li class="rank-row r${r.rank}${me ? ' me' : ''}"><span class="rk">${String(r.rank).padStart(2, '0')}</span>` +
       `<span class="nm">${esc(r.name)}${me ? '<em>나</em>' : ''}</span><span class="sc">${fmtN(r.score)}</span></li>`;
@@ -1983,7 +1896,11 @@ function readName() {
   err.textContent = '';
   return name;
 }
-nameInputEl.addEventListener('input', () => { $('nameErr').textContent = ''; });
+nameInputEl.addEventListener('input', () => {
+  $('nameErr').textContent = '';
+  if (bk.prepared) { bk.prepared = null; updateStartBtn(); }
+  if (bk.busy) { abortBook(); setBookMsg('이름이 바뀌어 다시 확인해야 해요.'); }
+});
 
 const BOOKS = [
   { id: 'toefl-all', label: 'TOEFL 전체', subject: '토플', all: true },
@@ -2017,6 +1934,47 @@ async function fetchJSON(url, opts, ctl) {
     return await res.json();
   } finally { clearTimeout(timer); }
 }
+const RankingService = (() => {
+  const TTL = 10000, PERIODS = ['day', 'week', 'month'];
+  let cache = null, pending = null, epoch = 0;
+  const valid = (b) => !!b && PERIODS.every((p) => Array.isArray(b[p]));
+  const setBoard = (board) => { cache = { board, at: Date.now() }; };
+  async function getBoard() {
+    if (!ENDPOINT_OK) throw new Error('offline');
+    if (cache && Date.now() - cache.at < TTL && cache.at >= RankingRules.periodStart('day')) return cache.board;
+    if (pending) return pending;
+    const mine = epoch;
+    const p = pending = (async () => {
+      const json = await fetchJSON(endpoint + '?' + new URLSearchParams({ action: 'getVocaBlastRanks' }), {}, newCtl());
+      if (!json || json.ok !== true || !valid(json.board)) throw new Error('bad');
+      if (mine !== epoch) return cache.board;   // 그 사이 저장 결과가 더 최신
+      setBoard(json.board);
+      return json.board;
+    })().finally(() => { if (pending === p) pending = null; });
+    return p;
+  }
+  async function submitScore(ticket, runs) {
+    const body = new URLSearchParams({ action: 'checkVocaPassword', studyMode: 'saveVocaBlastScore', token: ticket.token, runs: JSON.stringify(runs) });
+    const json = await fetchJSON(endpoint, { method: 'POST', body }, newCtl());
+    if (!json || json.ok !== true || json.key !== ticket.key || !valid(json.board)) throw new Error('save');
+    epoch++; pending = null; setBoard(json.board);
+    return json;
+  }
+  async function getLeaderboard(period, limit = 10) {
+    return (await getBoard())[period].slice(0, limit).map((r, i) => Object.assign({}, r, { rank: i + 1 }));
+  }
+  async function getWinners() {
+    const b = await getBoard();
+    return Object.fromEntries(PERIODS.map((p) => [p, b[p][0] || null]));
+  }
+  function getMyRanks(key, board) {
+    return Object.fromEntries(PERIODS.map((p) => {
+      const i = board[p].findIndex((r) => r.key === key);
+      return [p, i < 0 ? null : { rank: i + 1, score: board[p][i].score }];
+    }));
+  }
+  return { getLeaderboard, getWinners, getMyRanks, submitScore };
+})();
 const dayLabel = (def, day) => (!def.textbook && /^\d+$/.test(day) ? 'Day ' + Number(day) : day);
 function groupFor(def, day) {
   if (def.textbook) { const m = /[중고][1-3]/.exec(day); if (m) return m[0]; }
@@ -2143,12 +2101,13 @@ async function checkAndPrepare() {
   const pw = pwInput.value;
   if (!pw.trim()) { setBookMsg('비밀번호를 입력해 주세요.', 'err'); pwInput.focus(); return; }
   const day = def.all ? '' : bk.day, subject = def.subject;
+  const name = readName(); if (!name) return;
   abortBook();
   const seq = bk.seq, ctl = bk.ctl = newCtl();
   bk.busy = true; updateStartBtn();
   setBookMsg('비밀번호와 단어를 확인하는 중…');
   try {
-    const body = new URLSearchParams({ action: 'checkVocaPassword', subject, day, password: pw, includeWords: def.all ? 'false' : 'true' });
+    const body = new URLSearchParams({ action: 'checkVocaPassword', subject, day, password: pw, includeWords: def.all ? 'false' : 'true', blastName: name });
     const json = await fetchJSON(endpoint, { method: 'POST', body }, ctl);
     if (seq !== bk.seq) return;
     if (!json || json.ok !== true) { setBookMsg('비밀번호가 맞지 않아요. 다시 확인해 주세요.', 'err'); return; }
@@ -2161,7 +2120,7 @@ async function checkAndPrepare() {
     }
     const list = validateWords(rows, day);
     if (list.length < MIN_WORDS) { setBookMsg(`플레이할 수 있는 단어가 부족해요. (${list.length}개)`, 'err'); return; }
-    bk.prepared = { subject, day, pw, words: list, label: def.all ? def.label : def.textbook ? day : `${def.id === 'toefl' ? 'TOEFL' : def.label} ${dayLabel(def, day)}` };
+    bk.prepared = { subject, day, pw, name, ticket: json.blast && json.blast.token && json.blast.key ? { token: json.blast.token, key: json.blast.key } : null, words: list, label: def.all ? def.label : def.textbook ? day : `${def.id === 'toefl' ? 'TOEFL' : def.label} ${dayLabel(def, day)}` };
     setBookMsg(`단어 ${list.length}개 준비 완료!`, 'ok');
   } catch (e) {
     if (seq !== bk.seq) return;
@@ -2175,12 +2134,11 @@ function startFromTitle() {
   const name = readName(); if (!name) return;
   const def = bookDef();
   const p = bk.prepared;
-  if (!(p && p.subject === def.subject && p.day === bk.day && p.pw === pwInput.value)) { checkAndPrepare(); return; }   // 확인이 끝나면 한 번 더 눌러야 시작
+  if (!(p && p.subject === def.subject && p.day === bk.day && p.pw === pwInput.value && p.name === name)) { checkAndPrepare(); return; }   // 확인이 끝나면 한 번 더 눌러야 시작
   const list = p.words, label = p.label;
   if (setWords(list) < 2) { setBookMsg('플레이할 단어가 없어요.', 'err'); return; }
   store.set(NAME_KEY, name);
-  if (!state.player || state.player.name !== name) state.myKey = null;
-  state.player = { studentId: (state.player && state.player.name === name && state.player.studentId) || null, name };
+  state.player = { name, ticket: p.ticket };
   startGame(label);
 }
 [nameInputEl, pwInput].forEach((el) => el.addEventListener('keydown', (ev) => {
@@ -2275,7 +2233,7 @@ requestAnimationFrame(frame);
    WordShooter.setWords([{question, answer}, ...])  단어장 교체 (구글 시트 연동 시)
    WordShooter.setPlayer({ studentId, name })        로그인한 학생 정보 → 시작 화면 이름 칸에 채워짐 */
 window.WordShooter = {
-  version: '1.1-trial',
+  version: '1.2',
   setWords,
   getWords: () => WORDS.map((w) => ({ question: w.question, answer: w.answer })),
   setPlayer: (p) => {
