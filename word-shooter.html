@@ -552,7 +552,8 @@ const endpoint = "https://script.google.com/macros/s/AKfycbxLRohgJOLdKADjTIj_BVP
 <script>
 /* 자동 단어 수 / 난이도 상승 기준 */
 const AUTO_COUNTS = { desktop: 10, tablet: 8, phone: 6 };
-const HITS_PER_LEVEL = 10;
+const HITS_PER_LEVEL = 5;   // 레벨당 정답 수 (일반/빈칸 레벨 교대)
+const SPEED_STEP = 10;      // 속도 상승 주기는 기존대로 정답 10개
 
 const RankingRules = (() => {
   const JST = 9 * 60 * 60 * 1000;          // 일본 시간 = UTC+9 (서머타임 없음)
@@ -742,7 +743,7 @@ const state = {
 function cfg() { return settings; }
 const fallTime = () => fallTimeFor(cfg().fallSpeed);
 const flightTime = () => flightTimeFor(cfg().missileSpeed);
-const diffMult = () => (cfg().autoDifficulty ? Math.min(2.0, 1 + 0.07 * (state.level - 1)) : 1);
+const diffMult = () => (cfg().autoDifficulty ? Math.min(2.0, 1 + 0.07 * Math.floor(state.correct / SPEED_STEP)) : 1);   // 레벨이 아닌 정답 수 기준
 
 let enemies = [], missiles = [], particles = [], floats = [], rings = [], trails = [], fxParticles = [], fxFloats = [];
 let typed = '';
@@ -840,10 +841,27 @@ function remap(p) {
     measureEnemy(e);
     e.y = L.sy + relY * L.playH;
     e.lane = clamp(Math.floor(relCX * L.laneN), 0, L.laneN - 1);
-    const lx = L.sx + e.lane * L.laneW;
-    e.x = e.w >= L.laneW - 6 ? lx + (L.laneW - e.w) / 2 : clamp(L.sx + relCX * L.sw - e.w / 2, lx + 3, lx + L.laneW - e.w - 3);
+    e.x = L.sx + relCX * L.sw - e.w / 2;
+    fitX(e);
   }
-  separate();
+  // 창을 좁혀 여러 줄이 합쳐지면 정답을 먼저 배치한다. 남는 보기는 다음 생성 때 다시 나온다.
+  const placed = [];
+  const top = L.sy + 6, bottom = Math.max(top, L.floorY - L.plateH - 2);
+  const priority = e => e === state.target || e.state === 'locked';
+  enemies.sort((a, b) => Number(priority(b)) - Number(priority(a)));
+  for (const e of enemies) {
+    e.y = clamp(e.y, top, bottom);
+    const free = i => !placed.some(o => o.lane === i && Math.abs(o.y - e.y) < L.plateH + 6);
+    if (!free(e.lane)) {
+      const lane = lanes.find(ln => free(ln.i));
+      if (!lane) continue;
+      e.lane = lane.i;
+      e.x = placeX(e.lane, e.w);
+      fitX(e);
+    }
+    placed.push(e);
+  }
+  enemies = placed;
   const mx = (x) => L.sx + (x - p.sx) / p.sw * L.sw;
   const my = (y) => L.sy + (y - p.sy) / p.playH * L.playH;
   ship.x = mx(ship.x); ship.tx = mx(ship.tx);
@@ -982,11 +1000,12 @@ function measureEnemy(e) {
   ctx.font = `700 ${L.fs}px ${MONO}`;
   const txt = e.mask || e.text;
   const nat = ctx.measureText(txt).width + L.padX * 2;
-  const s = Math.max(e.mask ? 0.5 : 0.8, Math.min(1, (L.laneW - 8) / nat));
-  e.fsz = Math.round(L.fs * s * 10) / 10;
+  const cap = Math.max(1, Math.floor(L.laneW - 12));
+  const s = Math.min(1, cap / nat);
+  e.fsz = Math.max(1, Math.floor(L.fs * s * 10) / 10);
   ctx.font = `700 ${e.fsz}px ${MONO}`;
   e.tw = ctx.measureText(txt).width;
-  e.w = Math.ceil(e.tw + Math.round(L.padX * Math.max(0.75, s)) * 2);
+  e.w = Math.min(cap, Math.ceil(e.tw + L.padX * s * 2));
   e.h = L.plateH;
 }
 /* 같은 줄 안에서 좌우로 번갈아 놓아 자연스러운 지그재그 배치 */
@@ -999,6 +1018,11 @@ function placeX(lane, w) {
   const t = 0.5 + ln.side * rand(0.18, 0.5);
   return lx + 4 + slack * t;
 }
+// 글꼴이 뒤늦게 바뀌거나 창 크기가 달라져도 단어 전체가 줄 안에 보이도록 한다.
+function fitX(e) {
+  const lx = L.sx + e.lane * L.laneW;
+  e.x = clamp(e.x, lx + 6, lx + L.laneW - e.w - 6);
+}
 function makeEnemy(data, lane, y) {
   let color = pick(WORD_COLORS);
   if (color === state.lastColor) color = pick(WORD_COLORS);
@@ -1007,7 +1031,7 @@ function makeEnemy(data, lane, y) {
               fsz: L.fs, tw: 0, color, state: 'fall', vy: 0, revealT: 0, sinkT: 0, intro: null };
   if (singleMode()) Object.assign(e, maskOf(data.answer));
   measureEnemy(e);
-  e.x = placeX(lane, e.w);
+  e.x = placeX(lane, e.w); fitX(e);
   return e;
 }
 function singleMode() { return state.phase !== 'title' && state.level % 2 === 0; }
@@ -1078,7 +1102,7 @@ function spawnTick(dt, demo) {
   // 맞힌 보기만 남아 있을 때는 긴 간격을 기다리지 않고 다음 문제부터 보충한다.
   const needsPrompt = !demo && !enemies.some(e => e.state === 'fall' && !state.solved.has(e.key));
   const gap = Math.min(laneGap(N), Math.max(L.plateH * 2, L.playH * 0.25));
-  const newTop = L.sy - L.plateH - 2;
+  const newTop = L.sy + 6;
   const cand = [];
   for (const ln of lanes) {
     let top = Infinity;
@@ -1108,9 +1132,7 @@ function updateEnemies(dt, demo) {
     if (e.state === 'dead') continue;
     const ln = lanes[e.lane] || lanes[0];
     e.vy = base * ln.f;
-    // 화면 밖에서 들어오는 시간만 제한한다. 완전히 보인 뒤에는 설정한 속도로 내려온다.
-    const entering = e.y < L.sy + 2;
-    e.y += (entering ? Math.max(e.vy, L.plateH + 4) : e.vy) * dt;
+    e.y += e.vy * dt;
     if (e.state === 'reveal') {
       e.revealT += dt;
       if (e.revealT > 1.15 || e.y + e.h >= L.floorY) {
@@ -2215,7 +2237,7 @@ function startFromTitle() {
 /* ───────── 설정 화면 ───────── */
 const S = { fall: $('s_fall'), countAuto: $('s_countAuto'), count: $('s_count'), missile: $('s_missile'), hearts: $('s_hearts'), sound: $('s_sound'), auto: $('s_auto') };
 $('autoCounts').textContent = `최대 컴퓨터 ${AUTO_COUNTS.desktop}개 · 태블릿 ${AUTO_COUNTS.tablet}개 · 휴대폰 ${AUTO_COUNTS.phone}개`;
-$('speedSteps').textContent = `정답 ${HITS_PER_LEVEL}개마다 낙하 속도가 조금씩 빨라져요`;
+$('speedSteps').textContent = `정답 ${SPEED_STEP}개마다 낙하 속도가 조금씩 빨라져요`;
 function syncSettingsUI() {
   S.fall.value = settings.fallSpeed; S.countAuto.checked = settings.wordCountAuto; S.count.value = settings.wordCount;
   S.missile.value = settings.missileSpeed; S.hearts.value = settings.hearts; S.sound.checked = settings.sound; S.auto.checked = settings.autoDifficulty;
@@ -2285,7 +2307,7 @@ window.addEventListener('orientationchange', () => setTimeout(applyViewport, 250
 if (window.ResizeObserver) new ResizeObserver(() => measure()).observe(stageEl);
 if (document.fonts) {
   document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', () => {
-    for (const e of enemies) { const cx = e.x + e.w / 2; measureEnemy(e); e.x = cx - e.w / 2; }
+    for (const e of enemies) { const cx = e.x + e.w / 2; measureEnemy(e); e.x = cx - e.w / 2; fitX(e); }
     fitQuestion();
   });
 }
