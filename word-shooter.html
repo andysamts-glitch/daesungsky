@@ -93,6 +93,9 @@ button{font:inherit;color:inherit}
 
 /* ───── 게임 무대 / 입력창 ───── */
 #stage{flex:1;min-height:30px;position:relative}
+@media (min-width:900px) and (hover:hover) and (pointer:fine){
+  #stage{width:min(94%,1600px);align-self:center}
+}
 #inbar{position:relative;padding:5px 12px calc(8px + var(--sab));display:flex;justify-content:center}
 #ws.kb #inbar{padding-bottom:5px}
 .inwrap{position:relative;width:min(100%,470px);display:flex;align-items:center;background:#060918;
@@ -761,12 +764,15 @@ function deviceClass() {
   return Math.min(screen.width, screen.height) < 600 ? 'phone' : 'tablet';
 }
 
-/* 스마트폰 자판이 올라오면 보이는 영역(visualViewport)에 맞춰 게임 전체 크기를 다시 맞춤 */
+/* 화면 확대, 좌우 이동, 자판 표시 후에도 실제로 보이는 영역에 맞춘다. */
 function applyViewport() {
   const vv = window.visualViewport;
   const h = vv ? vv.height : window.innerHeight;
   const w = vv ? vv.width : window.innerWidth;
   const top = vv ? Math.max(0, vv.offsetTop) : 0;
+  const left = vv ? Math.max(0, vv.offsetLeft) : 0;
+  ws.style.left = Math.round(left) + 'px';
+  ws.style.width = Math.round(w) + 'px';
   ws.style.height = Math.round(h) + 'px';
   ws.style.top = Math.round(top) + 'px';
   ws.classList.toggle('short', h < 600);
