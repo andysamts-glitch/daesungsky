@@ -1993,55 +1993,92 @@ const Boss = (()=>{
   }
 
   const andy = new Image();
-  const portrait = new Image();
   const andyFrames = [];
-  function prepareAndy() {
-    if (!andy.naturalWidth || !portrait.complete) return;
-    andyFrames.length = 0;
-    const pixel = pixelBoss(andy);
-    const base = document.createElement('canvas');
-    base.width = andy.naturalWidth;
-    base.height = andy.naturalHeight;
-    const g = base.getContext('2d');
-    const collar = Math.round(pixel.height * .458);
-    const cut = collar * base.height / pixel.height;
-    g.imageSmoothingEnabled = false;
-    g.drawImage(pixel,0,collar,pixel.width,pixel.height-collar,0,cut,base.width,base.height-cut);
-    g.imageSmoothingEnabled = true;
-    if (portrait.naturalWidth) {
-      // The original avatar has a circular backdrop. Clip to the hair, glasses and jaw.
-      g.save();
-      g.translate(base.width/2,cut+2);
-      g.scale(.41,.42);
-      g.translate(-291,-462);
-      g.clip(new Path2D('M166 270 L165 237 Q143 165 182 147 L194 149 C204 82 344 57 399 131 Q440 186 454 148 Q456 178 435 182 Q447 205 430 249 L426 298 Q451 288 426 363 Q418 377 407 371 C380 490 199 495 177 365 Q160 367 159 319 Q157 292 171 300 L160 287 L160 273 Z'));
-      g.drawImage(portrait,0,0);
-      g.restore();
-      g.save();
-      g.translate(98,19);g.rotate(-.23);
-      for(const [color,x,y,w,h] of CR){
-        g.fillStyle=color;
-        g.fillRect((x-8)*5,(y-2)*6,w*5,h*6);
+  // Native 64x96 sprite. Mirror just the face; the sweep of the hair is asymmetric.
+  function drawAndyHead(g,pose) {
+    const colors = {
+      K:'#241b2c', B:'#472931', b:'#693d38', h:'#965b46', H:'#d88d5d',
+      s:'#d88666', p:'#ffbf92', P:'#ffdaac', L:'#fff0ce',
+      G:'#373343', g:'#777389', w:'#fff9eb', m:'#973f3a',
+      Y:'#ffc128', y:'#ee771b', R:'#db3137'
+    };
+    function row(x,y,line) {
+      for(let i=0;i<line.length;i++) if(colors[line[i]]){
+        g.fillStyle=colors[line[i]];
+        g.fillRect(x+i,y,1,1);
       }
-      g.restore();
-    } else {
-      g.drawImage(andy,0,0,base.width,cut,base.width*.06,0,base.width*.88,cut);
     }
-    andyFrames.push(base);
-    for (const tint of ['rgba(255,48,24,.08)', 'rgba(255,40,24,.32)']) {
+    const face = [
+      '..KBBKsspppppppp',
+      '..KBBsppPPPPPPPP',
+      '..KBsppPPPPPPPPP',
+      '..KBspPPPPPPPPPP',
+      '..KBspPPPPPPPPPP',
+      '..KBspPPbbbbPPPP',
+      '..KBspPbbPPPbPPP',
+      '..KBspPPPPPPPPPP',
+      '.GGGGGGGGGGGGGPP',
+      '.GggggggggggGGGG',
+      '..GGpPLLLLLPpGGG',
+      '..sGpwwKKKKwwGPP',
+      '.spGpwKKwKKKwGPP',
+      '.spsGpKKKKKKpGPP',
+      '.spsGpKBBBBKpGPp',
+      '.spppGppppppGpPp',
+      '..sspPggggggPPPs',
+      '...spPPPPPPPPPpp',
+      '...spPpppPPPPPPs',
+      '...spPPPPPPPPPPP',
+      '....spPPPPPPPPPP',
+      '....spPPPPPPmmmm',
+      '.....spPPPPPPPPP',
+      '.....sppPPPPPPPP',
+      '......ssppPPPPPP',
+      '........sspppppp',
+      '..........ssssss'
+    ];
+    if(pose!==0){
+      const eye=pose===2 ? ['PPPPPPPP','pKKPPPPP','PPPKKKPP','pKKPPPPP'] :
+        ['PPPPPPPP','PPPPPPPP','PKKKKKKP','PPPPPPPP'];
+      eye.forEach((pixels,i)=>face[11+i]=face[11+i].slice(0,5)+pixels+face[11+i].slice(13));
+    }
+    face.forEach((line,y)=>row(16,17+y,line+[...line].reverse().join('')));
+    [
+      '...........KKKKKKKKKKK',
+      '........KKKbbbbbbbbbbbKK',
+      '......KKbbhhHHHHHhhhhhbbK',
+      '.....KbbhHHhhhhhhhhhhhbbbK',
+      '....KbbhhhhbbbbbbbbbhhhhbbK....K',
+      '...KKbhhbbbbBBBBBBBBbbbbhbbKKKKK',
+      '..KbKbbbbBBKKKKKKKKKBBbbbbbbbbK',
+      '.KbhbbBBKKBBBBBBBBBBKKBBbbbbBK',
+      '.KbbBBKKBBBBBBBBBBBBBBKKBBBBKK',
+      '.KbBBKBBBBBKKKKKKKKBBBBBKKKKK',
+      '.KBBKBBBKKKssssssssKKKBBBBBBK',
+      '.KBBBBKKspppppppppppppKKBBBBK',
+      '.KBBBKsppPPPPPPPPPPPPppsKBBBK',
+      '..KBBKspPPPPPPPPPPPPPPpsKBBBK'
+    ].forEach((line,y)=>row(16,4+y,line));
+    ['.....Y','Y...YLY...Y','YY.YYLYY.YY','YYYYYYYYYYY','yYYLYRYLYYy','.yyyyyyyyy'].forEach((line,y)=>row(22,y,line));
+  }
+  andy.onload = () => {
+    const body = pixelBoss(andy);
+    for(let pose=0;pose<3;pose++){
       const frame = document.createElement('canvas');
-      frame.width = base.width;
-      frame.height = base.height;
-      const c = frame.getContext('2d');
-      c.drawImage(base, 0, 0);
-      c.globalCompositeOperation = 'source-atop';
-      c.fillStyle = tint;
-      c.fillRect(0, 0, frame.width, frame.height);
+      frame.width=body.width;
+      frame.height=body.height;
+      const g=frame.getContext('2d');
+      g.drawImage(body,0,0);
+      g.clearRect(0,0,frame.width,44);
+      drawAndyHead(g,pose);
+      if(pose===2){
+        g.globalCompositeOperation='source-atop';
+        g.fillStyle='rgba(255,50,24,.24)';
+        g.fillRect(0,0,frame.width,frame.height);
+      }
       andyFrames.push(frame);
     }
-  }
-  portrait.onload = portrait.onerror = andy.onload = prepareAndy;
-  portrait.src = 'andy-avatar.png';
+  };
   andy.src = 'andy-boss-polo.png';
   let segs = [], si = 0, hp = 0, hits = 0, t = 0, en = 0, flash = 0, shake = 0, hurt = 0, lg = 0, dead = null;
   let bolts = [], sparks = [], px = 0, py = 0;
@@ -2321,9 +2358,8 @@ const Boss = (()=>{
     const z = sc*(1+(lg>0?lg*.6:0));
     ctx.scale(z,z); ctx.translate(-sz/2,-sz/2);
     if (k === 4 && andyFrames.length === 3) {
-      const frame = andyFrames[hurt > 0 ? 2 : a ? 1 : 0];
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
+      const frame = andyFrames[falling || hurt > .42 ? 2 : t%3.4 < .12 ? 1 : 0];
+      ctx.imageSmoothingEnabled = false;
       const h = g.body;
       const w = h * frame.width / frame.height;
       ctx.drawImage(frame, (sz-w)/2, (sz-h)/2, w, h);
