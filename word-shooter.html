@@ -92,6 +92,11 @@ button{font:inherit;color:inherit}
 #ws.compact .qtext.wrap{max-height:2.6em}
 
 /* ───── 게임 무대 / 입력창 ───── */
+#bossSpace{flex:0 0 58px}
+#ws.is-title #bossSpace{display:none}
+@media(max-width:700px){#bossSpace{flex-basis:48px}}
+#ws.short #bossSpace{flex-basis:36px}
+#ws.compact #bossSpace{flex-basis:30px}
 #stage{flex:1;min-height:30px;position:relative}
 @media (min-width:900px) and (hover:hover) and (pointer:fine){
   #stage{width:min(94%,1600px);align-self:center}
@@ -295,7 +300,18 @@ input[type=range]:disabled{opacity:.35;cursor:default}
 .set-row .tog + input[type=range]{margin-top:10px}
 
 /* 순위표 */
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:3px}
+.tabs{display:grid;grid-template-columns:1.35fr repeat(3,1fr);gap:10px;padding:3px}
+#rankModal .tab{font-size:14px;white-space:nowrap}
+#titleCrown,.battle-stats{font-size:14px;color:var(--gold);font-weight:700;text-align:center;line-height:1.5}
+#titleCrown:not(:empty){margin:10px 0 0}
+#titleCrown svg{width:21px;height:14px;vertical-align:middle;margin-right:7px}
+.battle-stats{margin-top:12px;color:var(--mint)}
+.crown-row{display:grid;grid-template-columns:85px 1fr auto;gap:6px;align-items:center;padding:12px 8px;margin-top:5px;background:#0e1330;text-align:left}
+.crown-row b{color:var(--gold);font-size:14px}
+.crown-row strong{font-size:16px}
+.crown-row small{font-size:13px;color:var(--cyan);text-align:right;line-height:1.45}
+.crown-win{color:var(--gold);font-size:18px;margin:4px 0 8px}
+@media(max-width:380px){.crown-row{grid-template-columns:70px 1fr auto}.crown-row small{font-size:11px}#rankModal .tab{font-size:12px}}
 .tab{border:0;cursor:pointer;background:#141a3e;color:var(--ink);font-family:var(--kr);font-weight:700;font-size:15px;padding:10px 4px;
   box-shadow:0 -3px 0 0 #3a4382,0 3px 0 0 #3a4382,-3px 0 0 0 #3a4382,3px 0 0 0 #3a4382}
 .tab.on{background:var(--cyan);color:#06131a;box-shadow:0 -3px 0 0 #fff,0 3px 0 0 #fff,-3px 0 0 0 #fff,3px 0 0 0 #fff}
@@ -350,7 +366,6 @@ input[type=range]:disabled{opacity:.35;cursor:default}
 @media (max-width:560px){
   .books{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
   .bk{grid-column:span 2;min-width:0;padding:7px 2px}
-  .bk:nth-child(n+4){grid-column:span 3}
   .title-panel{padding:8px 6px 16px}
 }
 .bookbox.all .bookrow{display:grid;grid-template-columns:minmax(0,1fr)}
@@ -376,6 +391,7 @@ input[type=range]:disabled{opacity:.35;cursor:default}
         <button class="ibtn keep" id="btnSettings" data-act="settings" tabindex="-1" aria-label="설정"></button>
       </div>
     </div>
+    <div id="bossSpace" role="img" aria-label="보스"></div>
     <div id="stage"></div>
     <section id="qbar">
       <div class="qframe" id="qframe">
@@ -410,7 +426,7 @@ input[type=range]:disabled{opacity:.35;cursor:default}
         <a class="btn sm ghost site-home" href="index.html">홈으로</a>
       </nav>
       <div class="logo" aria-label="VOCA BLAST"><span class="l1">VOCA</span><span class="l2">BLAST</span></div>
-      <div class="subtitle">보카 블래스트 · 영어 단어 타자 게임</div>
+      <div class="subtitle">보카 블래스트 · 왕좌의 도전자</div>
 
       <section class="hof" id="titleHof">
         <div class="hof-head"><i class="blink">★</i> HALL OF FAME <i class="blink">★</i></div>
@@ -422,10 +438,12 @@ input[type=range]:disabled{opacity:.35;cursor:default}
       <div class="books" id="bookTabs" role="group" aria-label="단어장 선택">
         <button class="bk on" data-act="book" data-book="toefl-all">TOEFL 전체</button>
         <button class="bk" data-act="book" data-book="toefl">TOEFL Day별</button>
+        <button class="bk" data-act="book" data-book="toeic">TOEIC</button>
         <button class="bk" data-act="book" data-book="sat">SAT</button>
         <button class="bk" data-act="book" data-book="mid">중등 내신</button>
         <button class="bk" data-act="book" data-book="high">고등 내신</button>
       </div>
+      <div id="titleCrown" aria-live="polite"></div>
       <div class="bookbox all" id="bookOnline">
         <div class="bookrow">
           <select id="daySel" aria-label="Day 또는 단원 선택" disabled><option value="">Day / 단원 선택</option></select>
@@ -499,8 +517,9 @@ input[type=range]:disabled{opacity:.35;cursor:default}
   <!-- 전체 순위 -->
   <div class="overlay" id="rankModal">
     <div class="panel">
-      <h3 class="ptitle gold">RANKING<small>기간별 TOP 10</small></h3>
+      <h3 class="ptitle gold">RANKING<small>주간 챔피언 · 기간별 TOP 10</small></h3>
       <div class="tabs">
+        <button class="tab" data-act="rankTab" data-period="crowns">챔피언</button>
         <button class="tab" data-act="rankTab" data-period="day">오늘</button>
         <button class="tab" data-act="rankTab" data-period="week">이번 주</button>
         <button class="tab" data-act="rankTab" data-period="month">이달</button>
@@ -525,6 +544,7 @@ input[type=range]:disabled{opacity:.35;cursor:default}
         <div><span>기기 최고점</span><b id="stBest">0</b></div>
       </div>
       <div class="newrec" id="newRec">★ NEW RECORD! ★</div>
+      <div class="battle-stats" id="battleStats"></div>
       <div class="rankres" id="rankRes"></div>
       <section class="hof" id="overHof">
         <div class="hof-head"><i class="blink">★</i> HALL OF FAME <i class="blink">★</i></div>
@@ -790,6 +810,7 @@ function measure() {
     buildStars();
   }
   const s = stageEl.getBoundingClientRect();
+  L.bossH = $('bossSpace').offsetHeight;
   const prev = L.sw ? { sx: L.sx, sy: L.sy, sw: L.sw, playH: L.playH, fs: L.fs } : null;
   L.sx = s.left - r.left; L.sy = s.top - r.top; L.sw = Math.max(60, s.width); L.sh = Math.max(30, s.height);
   let fs = clamp(11 + L.sw * 0.009, 15, 22);
@@ -815,11 +836,16 @@ const shipMax = () => L.sx + L.sw - 7.5 * L.ps - 6;
 function rebuildLanes() {
   // 가장 긴 단어도 글자가 작아지지 않게 줄 폭을 확보한다.
   const minW = Math.max(L.fs * 7 + 16, 8 + 0.8 * L.fs * (0.6 * maxLen + 1.2));
-  const n = singleMode() ? 1 : clamp(Math.floor(L.sw / minW), 2, 9);
-  L.laneW = L.sw / n;
-  if (n !== L.laneN || lanes.length !== n) {
+  // 중앙 보스 자리를 비우고, 양쪽에 같은 수의 낙하 줄을 둔다.
+  L.bossSize = Math.max(0, Math.floor(Math.min(156, L.sw * .186, L.playH * .32)));
+  L.gap = state.phase === 'title' ? 0 : Math.round(1.22 * L.bossSize);
+  const side = (L.sw - L.gap) / 2;
+  const n = singleMode() ? 2 : 2 * clamp(Math.floor(side / minW), 1, 4);
+  L.laneW = side * 2 / n;
+  if (n !== L.laneN || lanes.length !== n || L.maskMode !== singleMode()) {
+    L.maskMode = singleMode();
     L.laneN = n;
-    const fac = shuffle(Array.from({ length: n }, (_, i) => (n === 1 ? 1 : 0.88 + 0.24 * i / (n - 1))));
+    const fac = shuffle(Array.from({ length: n }, (_, i) => (singleMode() ? 1 : 0.88 + 0.24 * i / (n - 1))));
     lanes = fac.map((f, i) => ({ i, f, side: Math.random() < 0.5 ? -1 : 1, gapJ: rand(0.85, 1.2) }));
   }
 }
@@ -846,7 +872,10 @@ function remap(p) {
     const relCX = (e.x + e.w / 2 - p.sx) / p.sw;
     measureEnemy(e);
     e.y = L.sy + relY * L.playH;
-    e.lane = clamp(Math.floor(relCX * L.laneN), 0, L.laneN - 1);
+    const left = relCX < .5;
+    const fromSide = Math.floor((left ? relCX : 1 - relCX) * L.sw / L.laneW);
+    const offset = clamp(fromSide, 0, L.laneN / 2 - 1);
+    e.lane = left ? offset : L.laneN - 1 - offset;
     e.x = L.sx + relCX * L.sw - e.w / 2;
     fitX(e);
   }
@@ -1004,7 +1033,11 @@ const Sound = (() => {
 /* ───────── 단어(적) 만들기 ───────── */
 function measureEnemy(e) {
   ctx.font = `700 ${L.fs}px ${MONO}`;
-  const txt = e.mask || e.text;
+  e.displayMask = e.mask;
+  if (e.mask && ctx.measureText(e.mask).width > L.laneW - 24) {
+    e.displayMask = e.mask.replace(/_ (?=_)/g, '_\u200a');
+  }
+  const txt = e.displayMask || e.text;
   const nat = ctx.measureText(txt).width + L.padX * 2;
   const cap = Math.max(1, Math.floor(L.laneW - 12));
   const s = Math.min(1, cap / nat);
@@ -1015,9 +1048,12 @@ function measureEnemy(e) {
   e.h = L.plateH;
 }
 /* 같은 줄 안에서 좌우로 번갈아 놓아 자연스러운 지그재그 배치 */
+function laneLeft(i) {
+  return L.sx + i * L.laneW + (i < L.laneN / 2 ? 0 : L.gap);
+}
 function placeX(lane, w) {
   const ln = lanes[lane];
-  const lx = L.sx + lane * L.laneW;
+  const lx = laneLeft(lane);
   if (singleMode()) return lx + (L.laneW - w) / 2;
   const slack = Math.max(0, L.laneW - w - 8);
   ln.side = -ln.side;
@@ -1026,7 +1062,7 @@ function placeX(lane, w) {
 }
 // 글꼴이 뒤늦게 바뀌거나 창 크기가 달라져도 단어 전체가 줄 안에 보이도록 한다.
 function fitX(e) {
-  const lx = L.sx + e.lane * L.laneW;
+  const lx = laneLeft(e.lane);
   e.x = clamp(e.x, lx + 6, lx + L.laneW - e.w - 6);
 }
 function makeEnemy(data, lane, y) {
@@ -1098,7 +1134,7 @@ function spawnTick(dt, demo) {
   if (!demo && singleMode()) {
     if (!enemies.length) {
       const next = nextWordData();
-      if (next) enemies.push(makeEnemy(next, 0, L.sy + 6));
+      if (next) enemies.push(makeEnemy(next, state.correct % 2, L.sy + 6));
     }
     return;
   }
@@ -1318,6 +1354,8 @@ function planPath(p0, e) {
       const s = easeMissile(k / 24);
       const P = bez(p0, c1, { x: tc.x + c2r.x, y: tc.y + c2r.y }, tc, s);
       if (P.x < L.sx + 4 || P.x > L.sx + L.sw - 4) score += 60;
+      if (Math.abs(P.x - L.sx - L.sw / 2) < L.bossSize * .52 &&
+          Math.abs(P.y - L.sy - L.playH / 2) < L.bossSize * .52) score += 80;
       for (const ob of others) {
         if (P.x > ob.x - 9 && P.x < ob.x + ob.w + 9 && P.y > ob.y - 9 && P.y < ob.y + ob.h + 9) score += 100;
       }
@@ -1359,6 +1397,7 @@ function updateMissiles(dt) {
 function onHit(m) {
   const e = m.target, cx = e.x + e.w / 2, cy = e.y + e.h / 2;
   shatter(e, false, { x: m.x, y: m.y });
+  Boss.hit(cx, cy);
   e.state = 'dead';
   enemies = enemies.filter((x) => x !== e);
   const bonus = state.combo >= 2 ? Math.min(200, (state.combo - 1) * 20) : 0;
@@ -1416,6 +1455,8 @@ function missTarget(e) {
   loseLife();
 }
 function loseLife() {
+  state.errorCount++;
+  Boss.counter();
   state.combo = 0;
   state.hearts = Math.max(0, state.hearts - 1);
   heartBurst(state.hearts);
@@ -1609,7 +1650,7 @@ function drawEnemy(e) {
   ctx.globalAlpha = alpha;
   ctx.font = `700 ${e.fsz}px ${MONO}`;
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  const shown = e.mask && !reveal && e.state !== 'locked' ? e.mask : e.text;
+  const shown = e.mask && !reveal && e.state !== 'locked' ? e.displayMask : e.text;
   const tw = shown === e.text ? ctx.measureText(shown).width : e.tw;
   const tx = x + (w - tw) / 2, ty = y + h / 2 + 1;
   ctx.fillStyle = col;
@@ -1717,6 +1758,7 @@ function render() {
   ctx.restore();
   drawRings(); drawMissiles(); drawParticles(); if (state.phase !== 'title') drawShip(); drawFloats();
   ctx.restore();
+  Boss.draw();
   // 하트 조각 전용 캔버스(맨 위)
   fctx.setTransform(d, 0, 0, d, 0, 0);
   fctx.clearRect(0, 0, L.w, L.h);
@@ -1779,12 +1821,14 @@ function updateCountdown(dt) {
 function goPlaying() {
   for (const e of enemies) if (e.intro) { e.y = e.intro.to; e.intro = null; }
   state.phase = 'playing'; state.starBoost = 6;
+  state.activeSince = performance.now();
   state.qState = 'waiting'; state.qDelay = 0.05; state.qShown = '';
 }
 function step(dt) {
   const ph = state.phase;
   if (ph === 'paused') { updateStars(dt * 0.15); return; }
   state.time += dt;
+  if (ph !== 'title') Boss.update(dt);
   updateStars(dt);
   if (ph === 'title') { updateEnemies(dt, true); spawnTick(dt, true); }
   else if (ph === 'countdown') updateCountdown(dt);
@@ -1818,6 +1862,290 @@ const show = (id) => $(id).classList.add('show');
 const hide = (id) => $(id).classList.remove('show');
 function hideAll() { document.querySelectorAll('.overlay.show').forEach((o) => o.classList.remove('show')); }
 
+const CATEGORIES = { toefl: 'TOEFL', toeic: 'TOEIC', sat: 'SAT', mid: '중등 내신', high: '고등 내신' };
+const categoryOf = id => id === 'toefl-all' ? 'toefl' : id;
+const playTime = ms => (ms / 1000).toFixed(2) + '초';
+let crownSnapshot = null;
+function weeklyCrowns() {
+  return crownSnapshot && crownSnapshot.week === RankingRules.periodStart('week') ? crownSnapshot.rows : null;
+}
+function currentCrown() {
+  const rows = weeklyCrowns();
+  return rows && state.player ? rows[state.player.category] || null : null;
+}
+function showTitleCrown() {
+  const id = categoryOf(bk.id), rows = weeklyCrowns(), champ = rows && rows[id];
+  const box = $('titleCrown');
+  box.innerHTML = rows ? CROWNS.month + CATEGORIES[id] + ' · ' +
+    (champ ? `이번 주 챔피언 ${esc(champ.name)} · ${champ.correct}개` : '첫 챔피언에 도전하세요!') : '';
+}
+function crownResult(res, id) {
+  const champion = res.crowns && res.crowns[id];
+  if (!champion) return '';
+  const title = CATEGORIES[id];
+  const name = esc(champion.name);
+  if (res.crownChanged) {
+    Sound.levelUp();
+    document.querySelector('#overScreen .go-title').textContent = 'VICTORY!';
+    const msg = state.defenderKey === res.key ? '챔피언 기록 경신!' : '새로운 챔피언!';
+    return `<div class="crown-win">★ ${title} ${msg} ★<br>${name} · 정답 ${champion.correct}개</div>`;
+  }
+  return `<div class="win">${title} 챔피언 ${name} · 정답 ${champion.correct}개</div>` +
+    `<div class="muted">오답 ${champion.wrong}회 · ${playTime(champion.ms)}</div>`;
+}
+
+// 일시 정지와 시작 카운트다운을 제외한 실제 플레이 시간
+function stopPlayClock() {
+  if (state.activeSince === null) return;
+  state.elapsed += performance.now() - state.activeSince;
+  state.activeSince = null;
+}
+
+const Boss = (()=>{
+  const F = "'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif";
+  const COL = ['#44ffff','#ffd23f','#ff6bb0'], PAL = ['#fff','#ffd23f','#ff6a2b','#ff6bb0','#44ffff'];
+  const NM = ['분노의 교장 선생님','숙제 검사 로봇','시험지 대마왕','영어사전 괴물','대성학원 앤디쌤'];
+  const G = '#ffd23f';
+  // sprite rects on a 16x16 grid: [color,x,y,w,h,frame?] (frame 0/1 = only on that anim frame)
+  const CR = [[G,4,2,8,2],[G,4,0,2,2],[G,7,0,2,2],[G,10,0,2,2],['#ff3366',7,2,2,1]];
+  const S = [
+    [['#e8e8e8',3,3,1,4],['#e8e8e8',12,3,1,4],['#f0bd8a',4,2,8,7],['#445a8c',3,9,10,7],['#fff',7,9,2,2],['#dd2222',7,11,2,4],
+     ['#999999',6,7,4,1,0],['#7a1b1b',6,8,4,1,0],['#7a1b1b',6,7,4,2,1],['#cc9933',13,7,1,8,0],['#cc9933',14,6,1,8,1]],
+    [['#ffd23f',7,0,2,1,1],['#889',7,1,2,2],['#9fb4c8',3,3,10,7],['#1b2740',4,5,8,3],['#6d8299',4,10,8,6],[G,6,11,4,2],
+     ['#9fb4c8',1,11,2,4,0],['#9fb4c8',1,10,2,4,1],['#9fb4c8',13,10,2,4,0],['#9fb4c8',13,11,2,4,1],['#fff',12,12,3,4],['#22cc44',13,13,1,1]],
+    [['#7a3fb0',0,4,3,6,0],['#7a3fb0',0,3,3,6,1],['#7a3fb0',13,4,3,6,0],['#7a3fb0',13,3,3,6,1],['#cc2222',3,0,2,4],['#cc2222',11,0,2,4],
+     ['#f7f2dc',3,3,10,11],['#dd4444',5,11,6,1],['#dd4444',5,13,4,1],['#2a1020',5,8,6,2],['#fff',6,8,1,1],['#fff',9,8,1,1],['#cc2222',4,14,2,2],['#cc2222',10,14,2,2]],
+    [['#5a3a1f',3,14,3,2],['#5a3a1f',10,14,3,2],['#2d6cb5',2,2,12,12],['#1b4a85',2,2,2,12],[G,2,2,12,1],[G,2,13,12,1],[G,6,3,6,1],
+     ['#3b0a14',5,8,8,3,0],['#3b0a14',5,8,8,5,1],['#fff',5,8,1,1],['#fff',7,8,1,1],['#fff',9,8,1,1],['#fff',11,8,1,1],['#e5577a',8,10,3,1,0],['#e5577a',8,11,3,2,1]],
+    [['#c8321e',3,2,10,3],['#c8321e',3,4,2,5],['#c8321e',11,4,2,5],['#f2c08e',5,4,6,6],['#222',4,5,4,3],['#222',9,5,4,3],['#222',8,6,1,1],
+     ['#aa3333',7,8,2,1],['#2a8c82',3,10,10,6]],
+    [['#9b1348',1,6,2,10],['#9b1348',13,6,2,10],['#7a84a8',1,10,3,3],['#7a84a8',12,10,3,3],['#2a2e4a',4,3,8,8],['#0c0d18',4,6,8,3],
+     ['#1a1c30',4,11,8,5],['#ff6bb0',7,12,2,2],['#bfe9ff',14,2,1,9],['#fff',14,2,1,2,1],[G,13,11,3,1]]
+  ];
+  const EY = [[5,5,4],[5,5,4],[5,5,4],[6,5,4],[5,6,4],[5,7,4]];
+  const img = new Image(); img.src = 'andy.jpg';
+  let segs = [], si = 0, hp = 0, hits = 0, t = 0, en = 0, flash = 0, shake = 0, hurt = 0, lg = 0, dead = null;
+  let bolts = [], sparks = [], px = 0, py = 0;
+
+  function build(){
+    const N = WORDS.length, B = HITS_PER_LEVEL, M = B*5, a = [], n = Math.min(N,M), nb = Math.ceil(n/B);
+    for(let i=0;i<nb;i++) a.push({k:i<nb-1?i:4, n:i<nb-1?B:n-B*(nb-1)});
+    if(N > M){
+      const c = currentCrown();
+      const r = c && c.correct !== N ? Math.max(M + 1, c.correct + 1) : N;
+      const self = c && c.key === state.player.ticket?.key;
+      const name = !c ? '왕좌의 수호자' : (self ? '내 기록' : c.name) + ' · 정답 ' + c.correct + '개';
+      // 짧은 단어장을 끝내도 더 높은 기록을 쓰러뜨린 것으로 표시하지 않는다.
+      a.push({k:5, n:r-M, name});
+      if(r < N) a.push({k:5, n:N-r, name:'왕좌 방어전'});
+    }
+    return a;
+  }
+  function geo(){
+    const h = L.bossH || 40, W = Math.min(348, L.sw - 12);
+    const bx = L.sx + L.sw / 2, by = L.sy + L.playH / 2;
+    return { h, W, sz:L.bossSize, x:bx-W/2, top:L.sy-h, bx, by };
+  }
+  function spark(x,y,cols,n,sp,gr){
+    for(let i=0;i<n;i++){
+      const a = Math.random()*6.283, v = sp*(.4+Math.random()), l = .35+Math.random()*.45;
+      sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l,c:cols[Math.random()*cols.length|0],s:2+(Math.random()*3|0),g:gr});
+    }
+  }
+  function bp(b,p){
+    const dx = b.tx-b.x, dy = b.ty-b.y, l = Math.hypot(dx,dy)||1, w = Math.sin(p*Math.PI)*b.amp;
+    px = b.x+dx*p-dy/l*w; py = b.y+dy*p+dx/l*w;
+  }
+  function land(b){
+    spark(b.tx,b.ty,b.e?['#ff3b3b',G,'#fff']:[b.c,'#fff'],b.e?12:9,b.e?160:130);
+    if(b.e) return;
+    flash = .1; shake = .25;
+    if(b.cr && si < segs.length){
+      hurt = .7;
+      if(--hp <= 0){
+        const g = geo();
+        dead = {k:segs[si].k, t:0};
+        spark(g.bx,g.by,PAL,56,230,1); spark(g.bx,g.by,PAL,24,90,1);
+        shake = .7; hurt = 0; si++; hp = si<segs.length?segs[si].n:0; en = -.45;
+      }
+      $('bossSpace').setAttribute('aria-label', label());
+    }
+  }
+  function reset(){
+    segs = build(); si = 0; hp = segs.length?segs[0].n:0; hits = 0; en = 0;
+    $('bossSpace').setAttribute('aria-label', label());
+    flash = shake = hurt = lg = 0; dead = null; bolts = []; sparks = [];
+  }
+  function hit(cx,cy){
+    if(!segs.length) return;
+    hits++;
+    const g = geo(), c = state.combo|0, m = c&&c%5==0?5:c&&c%3==0?2:1;
+    for(let i=0;i<m;i++) bolts.push({x:cx,y:cy,tx:g.bx,ty:g.by,t:-i*.06,dur:.3,
+      amp:m==1?(Math.random()-.5)*16:(i-(m-1)/2)*(m>4?24:20),c:COL[(hits+i)%3],cr:i==0,s:m>1?5:6});
+  }
+  function counter(){
+    if(!segs.length) return;
+    const g = geo();
+    bolts.push({x:g.bx,y:g.by,tx:ship.x,ty:L.shipY,t:0,dur:.6,amp:10,c:'#ff3b3b',e:1,s:8});
+    lg = .25;
+  }
+  function label(){
+    const b = segs[si];
+    return b ? (b.name || NM[b.k]) + ' · 남은 체력 ' + hp : '격파 완료';
+  }
+  function count(){
+    let s = 0, c = 0;
+    for(const g of segs){ s += g.n; if(hits >= s) c++; }
+    return c;
+  }
+  function update(dt){
+    dt = Math.min(dt,.1); t += dt; en += dt; flash -= dt; shake -= dt; hurt -= dt; lg -= dt;
+    if(dead && (dead.t += dt) > .54) dead = null;
+    for(let i=bolts.length-1;i>=0;i--){
+      const b = bolts[i];
+      if((b.t += dt) >= b.dur){ bolts.splice(i,1); land(b); }
+    }
+    for(let i=sparks.length-1;i>=0;i--){
+      const s = sparks[i];
+      if((s.l -= dt) <= 0){ sparks.splice(i,1); continue; }
+      s.x += s.vx*dt; s.y += s.vy*dt; if(s.g) s.vy += 300*dt;
+    }
+  }
+  function pr(a,u,f){
+    for(const r of a) if(r[5]==null || r[5]==f){
+      ctx.fillStyle = flash>0?'#fff':hurt>0&&(t*14&1)?'#ff5a5a':r[0];
+      ctx.fillRect(r[1]*u,r[2]*u,r[3]*u+.5,r[4]*u+.5);
+    }
+  }
+  function eyes(e,u,a,k){
+    const bl = t%3.4 < .12, c = a?'#ff2b2b':k==5?'#ff6bb0':'#fff';
+    for(let i=0;i<2;i++){
+      const x = (e[0]+i*e[2])*u, y = e[1]*u;
+      ctx.fillStyle = c; ctx.fillRect(x,bl?y+u:y,2*u,bl?u:2*u);
+      if(!bl && !a){ ctx.fillStyle = '#111'; ctx.fillRect(x+u*(i?0:1),y+u,u,u); }
+      if(a){ ctx.fillStyle = '#111'; ctx.fillRect(i?x+2*u:x-u,y-2*u,u,u); ctx.fillRect(x,y-u,2*u,u); }
+    }
+  }
+  function sprite(k,g,sc,a){
+    if(sc <= 0) return;
+    const sz = g.sz, u = sz/16, f = (t*3|0)&1;
+    ctx.save();
+    ctx.translate(g.bx+(shake>0?(Math.random()-.5)*shake*14:0), g.by+Math.sin(t*4)*sz*.03);
+    ctx.rotate(hurt>0?Math.sin(t*45)*hurt*.18:Math.sin(t*2)*.03);
+    const z = sc*(1+(lg>0?lg*.6:0));
+    ctx.scale(z,z); ctx.translate(-sz/2,-sz/2);
+    if(k==4 && img.complete && img.naturalWidth){
+      ctx.save(); ctx.beginPath(); ctx.arc(sz/2,sz*.58,sz*.38,0,6.283); ctx.clip();
+      ctx.drawImage(img,sz*.12,sz*.2,sz*.76,sz*.76);
+      if(hurt>0 || a){ ctx.fillStyle = 'rgba(255,30,30,'+(hurt>0?.5:.2)+')'; ctx.fillRect(0,0,sz,sz); }
+      ctx.restore();
+      ctx.strokeStyle = G; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sz/2,sz*.58,sz*.38,0,6.283); ctx.stroke();
+    } else { pr(S[k],u,f); eyes(EY[k],u,a,k); }
+    if(k > 3) pr(CR,u,f);
+    ctx.restore();
+  }
+  function collapse(k,g,p){
+    const h=g.sz,x=g.bx,y=g.by,n=6,sh=h/n,q=Math.max(2,h/16|0);
+    const top=y-h/2,e=p*p,cw=h*0.6;
+    ctx.save();
+    ctx.imageSmoothingEnabled=false;
+    for(let i=0;i<n;i++){
+      if(p>0.25&&((p*38|0)+i)%3==0)continue;
+      const s=i%2?1:-1;
+      const dx=Math.round(s*Math.sin(i*7.3+p*28)*h*0.11*p/q)*q;
+      const dy=Math.round(e*h*(0.25+i*0.1)/q)*q;
+      ctx.save();
+      ctx.globalAlpha=Math.max(0,1-e*0.9);
+      ctx.translate(dx,dy);
+      ctx.beginPath();
+      ctx.rect(x-h,top+i*sh,h*2,sh+1);
+      ctx.clip();
+      sprite(k,g,1,true);
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x-cw,y-h*1.4,cw*2,h*2.8);
+    ctx.clip();
+    const r=h*(0.12+p*0.95),a=Math.max(0,1-p*1.15);
+    ctx.globalAlpha=a;
+    for(let j=0;j<32;j++){
+      const t=j/32*6.2832;
+      const c=Math.cos(t),s=Math.sin(t);
+      const m=Math.max(Math.abs(c),Math.abs(s));
+      const px=Math.round(x+c/m*r*0.85/q)*q;
+      const py=Math.round(y+s/m*r*0.85/q)*q;
+      ctx.fillStyle=j%3?"#fff":"#ffd23f";
+      ctx.fillRect(px,py,q,q);
+    }
+    for(let j=0;j<26;j++){
+      const t=j*2.4+k*0.7,d=r*(0.45+(j%5)*0.22);
+      const px=Math.round((x+Math.cos(t)*d)/q)*q;
+      const py=Math.round((y+Math.sin(t)*d+e*h*0.35)/q)*q;
+      ctx.fillStyle=j%2?"#ff5a3c":"#fff4a8";
+      ctx.fillRect(px,py,q,q);
+    }
+    if(p<0.22){
+      ctx.globalAlpha=1-p/0.22;
+      ctx.fillStyle="#fff";
+      ctx.fillRect(x-cw,y-q,cw*2,q*2);
+      ctx.fillRect(x-q,y-h*0.7,q*2,h*1.4);
+    }
+    ctx.restore();
+    ctx.restore();
+  }
+  function T(s,x,y,c,mw=320){
+    ctx.lineWidth = 3; ctx.strokeStyle = '#12082a'; ctx.strokeText(s,x,y,mw);
+    ctx.fillStyle = c; ctx.fillText(s,x,y,mw);
+  }
+  function fx(){
+    for(const b of bolts){
+      if(b.t < 0) continue;
+      const p = b.t/b.dur;
+      for(let j=0;j<7;j++){
+        bp(b,Math.max(0,p-j*.045));
+        const s = b.s-j*.6;
+        ctx.globalAlpha = 1-j/7; ctx.fillStyle = b.c; ctx.fillRect((px-s/2)|0,(py-s/2)|0,s,s);
+      }
+      bp(b,p); ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.fillRect((px-1.5)|0,(py-1.5)|0,3,3);
+    }
+    for(const s of sparks){
+      ctx.globalAlpha = Math.min(1,s.l*3); ctx.fillStyle = s.c; ctx.fillRect(s.x|0,s.y|0,s.s,s.s);
+    }
+    ctx.globalAlpha = 1;
+  }
+  function draw(){
+    if(!segs.length || state.phase === 'title') return;
+    const g = geo(), idx = Math.min(si,segs.length-1), sg = segs[idx], k = sg.k, h = g.h, x = g.x, y = g.top, W = g.W;
+    const over = si >= segs.length, a = !over && (hp/sg.n <= .5 || hurt > 0);
+    ctx.save(); ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(12,8,32,.74)'; ctx.fillRect(x,y+2,W,h-4);
+    ctx.strokeStyle = k>3?G:'#ff6bb0'; ctx.lineWidth = 2; ctx.strokeRect(x+1,y+3,W-2,h-6);
+    if (dead) collapse(dead.k, g, dead.t / .54);
+    if (!over && !dead) sprite(k,g,clamp(en/.24,0,1),a);
+    const tx = x+12, tw = W-24;
+    const fs = h>=54?18:h>=46?16:h>=35?14:12, ny = y+h*.33, my = y+h*.73, mh = h>=46?8:5;
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.lineJoin = 'round';
+    ctx.font = 'bold '+fs+'px '+F;
+    const tag = k === 5 ? 'CROWN' : 'BOSS ' + String(idx+1).padStart(2,'0');
+    T(sg.name||NM[k],tx,ny,k>3?G:'#fff',tw-74);
+    ctx.font = '700 '+(fs-2)+'px monospace';
+    ctx.textAlign = 'right'; T(tag,tx+tw,ny,G,70);
+    ctx.font = '700 '+(fs-3)+'px monospace';
+    const lbl = (over?0:hp)+'/'+sg.n, tl = ctx.measureText(lbl).width;
+    ctx.textAlign = 'right'; T(lbl,tx+tw,my,'#fff'); ctx.textAlign = 'left';
+    const s = Math.min(sg.n,10), f = over?0:Math.ceil(hp/sg.n*s), w = (tw-tl-6-2*(s-1))/s;
+    for(let i=0;i<s;i++){
+      const sx = tx+i*(w+2);
+      ctx.fillStyle = i<f?(a?'#ff3b3b':'#ff6bb0'):'#2a2147'; ctx.fillRect(sx,my-mh/2,w,mh);
+      if(i < f){ ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(sx,my-mh/2,w,mh/3); }
+    }
+    fx();
+    ctx.restore();
+  }
+  return {reset,hit,counter,update,draw,count,label};
+})();
+
 function startGame(label) {
   ws.classList.remove('is-title');   // 입력창을 먼저 보이게 한 뒤
   hideAll();
@@ -1826,6 +2154,9 @@ function startGame(label) {
   state.mode = 'play';
   if (label) state.bookLabel = label;
   state.gameId++; state.runs = [];
+  state.errorCount = 0; state.elapsed = 0; state.activeSince = null;
+  const defender = currentCrown();
+  state.defenderKey = defender && defender.key;
   const c = cfg();
   Object.assign(state, { score: 0, shownScore: 0, combo: 0, maxCombo: 0, correct: 0, level: 1, hearts: c.hearts, maxHearts: c.hearts,
     qState: 'none', target: null, qDelay: 0, revealT: 0, qShown: '', countdownT: 0, cdStep: -1, timeScale: 1, spawnT: 0.6 });
@@ -1842,6 +2173,7 @@ function startGame(label) {
   setQ('준비하세요!', 'READY', 'ready');
   measure();
   seedEnemies();
+  Boss.reset();
   Sound.start();
 }
 function goTitle() {
@@ -1863,6 +2195,7 @@ function updateBests() {
 }
 function pause(auto) {
   if (state.phase !== 'playing' && state.phase !== 'countdown') return;
+  stopPlayClock();
   state.prevPhase = state.phase; state.phase = 'paused';
   $('pauseMsg').textContent = auto ? '다른 화면으로 이동해서 게임을 잠시 멈췄어요.' : '잠시 쉬어 가요. 준비되면 계속하기를 누르세요.';
   input.value = ''; typed = '';
@@ -1873,6 +2206,7 @@ function resume() {
   if (state.phase !== 'paused') return;
   hide('settingsModal'); hide('pauseModal');
   state.phase = state.prevPhase || 'playing';
+  if (state.phase === 'playing') state.activeSince = performance.now();
   setPauseIcon(false);
   focusInput();
 }
@@ -1884,6 +2218,8 @@ window.addEventListener('pagehide', autoPause);
 /* ───────── 게임 오버 / 결과 ───────── */
 function beginGameOver(cleared = false) {
   if (state.phase !== 'playing') return;
+  stopPlayClock();
+  state.playMs = Math.max(1, Math.round(state.elapsed));
   state.phase = 'over'; state.timeScale = 1;
   for (const title of [goEl, document.querySelector('#overScreen .go-title')]) {
     title.textContent = cleared ? 'ALL CLEAR' : 'GAME OVER';
@@ -1911,6 +2247,7 @@ async function showResults() {
   $('wrongList').innerHTML = wl.length
     ? wl.map((w) => `<li><b>${esc(w.answer)}</b><span>${esc(w.question)}</span></li>`).join('')
     : '<li class="none">틀린 단어가 없어요. 완벽해요!</li>';
+  $('battleStats').textContent = `보스 ${Boss.count()}명 격파 · 오답 ${state.errorCount}회 · ${playTime(state.playMs)}`;
   const rr = $('rankRes');
   {
     show('overScreen');
@@ -1922,14 +2259,15 @@ async function showResults() {
     else {
       rr.innerHTML = '순위 등록 중…';
       try {
-        const res = await RankingService.submitScore(ticket, state.runs);
+        const res = await RankingService.submitScore(ticket, state.runs, state.errorCount, state.playMs);
         if (state.gameId !== gameId || state.phase !== 'result') return;
         const my = RankingService.getMyRanks(res.key, res.board);
+        const result = crownResult(res, p.category);
         const lab = { day: '오늘', week: '이번 주', month: '이달' }, ps = Object.keys(lab);
         const wins = ps.filter((k) => my[k] && my[k].rank === 1);
         const parts = ps.map((k) => `${lab[k]} ` + (my[k] ? `<span class="rk">${my[k].rank}위</span>` : '10위 밖'));
         const kept = my.month && my.month.score > res.score;
-        rr.innerHTML = `<div>통합 순위 <span class="muted">(${esc(RankingRules.maskName(p.name))})</span></div><div>${parts.join(' · ')}</div>` +
+        rr.innerHTML = result + `<div>통합 순위 <span class="muted">(${esc(RankingRules.maskName(p.name))})</span></div><div>${parts.join(' · ')}</div>` +
           (wins.length ? `<div class="win">★ ${wins.map((k) => ({ day: '오늘의 승자', week: '이번 주 승자', month: '이달의 승자' }[k])).join(' · ')} 등극! ★</div>` : '') +
           (kept ? `<div class="muted">이번 점수보다 높은 이전 기록(${fmtN(my.month.score)}점)이 순위에 그대로 반영돼요.</div>` : '');
       } catch (err) {
@@ -1958,10 +2296,28 @@ async function renderWinners(root) {
 /* ───────── 전체 순위 ───────── */
 async function renderRankList(period) {
   document.querySelectorAll('#rankModal .tab').forEach((t) => t.classList.toggle('on', t.dataset.period === period));
-  $('rankRange').textContent = RankingRules.periodLabel(period);
+  const champions = period === 'crowns';
+  $('rankRange').textContent = RankingRules.periodLabel(champions ? 'week' : period);
+  document.querySelector('#rankModal .rank-foot').textContent = champions
+    ? '정답 수가 많을수록, 동점이면 오답이 적고 시간이 짧을수록 우선 · 매주 월요일 0시 갱신 (일본 시간)'
+    : '단어장과 설정에 관계없이 학생별 한 판 최고점 · 매일 0시, 월요일 0시, 매월 1일 0시 갱신 (일본 시간)';
   const ol = $('rankList'), seq = ol._seq = (ol._seq || 0) + 1;
   ol.innerHTML = '<li class="rank-empty">불러오는 중…</li>';
   let rows = null;
+  if (champions) {
+    try {
+      await RankingService.getBoard();
+      if (seq !== ol._seq) return;
+      const crowns = weeklyCrowns();
+      ol.innerHTML = crowns ? Object.entries(CATEGORIES).map(([id,label]) => {
+        const c = crowns[id];
+        return `<li class="crown-row"><b>${label}</b><strong>${c ? esc(c.name) : '도전자 없음'}</strong><small>${c ? '정답 '+c.correct+' · 오답 '+c.wrong+'<br>'+playTime(c.ms) : ''}</small></li>`;
+      }).join('') : '<li class="rank-empty">챔피언 순위 연결 대기 중</li>';
+    } catch (e) {
+      if (seq === ol._seq) ol.innerHTML = '<li class="rank-empty">챔피언 순위를 불러오지 못했어요.</li>';
+    }
+    return;
+  }
   try { rows = await RankingService.getLeaderboard(period, 10); } catch (e) { rows = null; }
   if (seq !== ol._seq) return;
   const myKey = state.player && state.player.ticket ? state.player.ticket.key : null;
@@ -1971,7 +2327,7 @@ async function renderRankList(period) {
       `<span class="nm">${esc(r.name)}${me ? '<em>나</em>' : ''}</span><span class="sc">${fmtN(r.score)}</span></li>`;
   }).join('') : '<li class="rank-empty">아직 기록이 없어요. 첫 번째 승자가 되어 보세요!</li>';
 }
-function openRanking() { show('rankModal'); renderRankList('day'); }
+function openRanking() { show('rankModal'); renderRankList('crowns'); }
 
 /* ───────── 이름 / 단어장 선택 (시작 화면) ───────── */
 const nameInputEl = $('nameInput'), startBtn = $('startBtn'), daySel = $('daySel'), pwInput = $('pwInput'), bookMsg = $('bookMsg');
@@ -2000,12 +2356,13 @@ nameInputEl.addEventListener('input', () => {
 const BOOKS = [
   { id: 'toefl-all', label: 'TOEFL 전체', subject: '토플', all: true },
   { id: 'toefl', label: 'TOEFL Day별', subject: '토플' },
+  { id: 'toeic', label: 'TOEIC', subject: '토익' },
   { id: 'sat', label: 'SAT', subject: 'SAT' },
   { id: 'mid', label: '중등 내신', subject: '교과서_중등', textbook: true },
   { id: 'high', label: '고등 내신', subject: '교과서_고등', textbook: true }
 ];
 const ENDPOINT_OK = typeof endpoint === 'string' && !!endpoint && !/^_+STUDY_ENDPOINT_+$/.test(endpoint);
-const FETCH_MS = 30000, MIN_WORDS = 4;
+const FETCH_MS = 30000, MIN_WORDS = 1;
 const bk = { id: 'toefl-all', seq: 0, ctl: null, days: [], day: '', group: null, prepared: null, busy: false, loadingDays: false };
 const bookDef = () => BOOKS.find((b) => b.id === bk.id) || BOOKS[0];
 function setBookMsg(text, kind) { bookMsg.textContent = text; bookMsg.className = 'bookmsg' + (kind ? ' ' + kind : ''); }
@@ -2033,7 +2390,11 @@ const RankingService = (() => {
   const TTL = 10000, PERIODS = ['day', 'week', 'month'];
   let cache = null, pending = null, epoch = 0;
   const valid = (b) => !!b && PERIODS.every((p) => Array.isArray(b[p]));
-  const setBoard = (board) => { cache = { board, at: Date.now() }; };
+  const setBoard = (board, crowns) => {
+    cache = { board, at: Date.now() };
+    crownSnapshot = { rows: crowns || null, week: RankingRules.periodStart('week') };
+    showTitleCrown();
+  };
   async function getBoard() {
     if (!ENDPOINT_OK) throw new Error('offline');
     if (cache && Date.now() - cache.at < TTL && cache.at >= RankingRules.periodStart('day')) return cache.board;
@@ -2043,16 +2404,16 @@ const RankingService = (() => {
       const json = await fetchJSON(endpoint + '?' + new URLSearchParams({ action: 'getVocaBlastRanks' }), {}, newCtl());
       if (!json || json.ok !== true || !valid(json.board)) throw new Error('bad');
       if (mine !== epoch) return cache.board;   // 그 사이 저장 결과가 더 최신
-      setBoard(json.board);
+      setBoard(json.board, json.crowns);
       return json.board;
     })().finally(() => { if (pending === p) pending = null; });
     return p;
   }
-  async function submitScore(ticket, runs) {
-    const body = new URLSearchParams({ action: 'checkVocaPassword', studyMode: 'saveVocaBlastScore', token: ticket.token, runs: JSON.stringify(runs) });
+  async function submitScore(ticket, runs, wrong, ms) {
+    const body = new URLSearchParams({ action: 'checkVocaPassword', studyMode: 'saveVocaBlastScore', token: ticket.token, runs: JSON.stringify(runs), wrong, ms });
     const json = await fetchJSON(endpoint, { method: 'POST', body }, newCtl());
     if (!json || json.ok !== true || json.key !== ticket.key || !valid(json.board)) throw new Error('save');
-    epoch++; pending = null; setBoard(json.board);
+    epoch++; pending = null; setBoard(json.board, json.crowns);
     return json;
   }
   async function getLeaderboard(period, limit = 10) {
@@ -2068,7 +2429,7 @@ const RankingService = (() => {
       return [p, i < 0 ? null : { rank: i + 1, score: board[p][i].score }];
     }));
   }
-  return { getLeaderboard, getWinners, getMyRanks, submitScore };
+  return { getBoard, getLeaderboard, getWinners, getMyRanks, submitScore };
 })();
 const dayLabel = (def, day) => (!def.textbook && /^\d+$/.test(day) ? 'Day ' + Number(day) : day);
 function groupFor(def, day) {
@@ -2094,6 +2455,7 @@ function selectBook(id) {
   if (state.phase !== 'title') return;
   abortBook();
   bk.id = id; bk.days = []; bk.day = ''; bk.group = null; bk.prepared = null;
+  showTitleCrown();
   updateStartBtn();
   pwInput.value = '';
   document.querySelectorAll('#bookTabs .bk').forEach((b) => b.classList.toggle('on', b.dataset.book === id));
@@ -2196,6 +2558,7 @@ async function checkAndPrepare() {
   const pw = pwInput.value;
   if (!pw.trim()) { setBookMsg('비밀번호를 입력해 주세요.', 'err'); pwInput.focus(); return; }
   const day = def.all ? '' : bk.day, subject = def.subject;
+  RankingService.getBoard().catch(() => {});   // 비밀번호 확인과 동시에 오래된 왕좌 기록만 갱신
   const name = readName(); if (!name) return;
   abortBook();
   const seq = bk.seq, ctl = bk.ctl = newCtl();
@@ -2231,9 +2594,9 @@ function startFromTitle() {
   const p = bk.prepared;
   if (!(p && p.subject === def.subject && p.day === bk.day && p.pw === pwInput.value && p.name === name)) { checkAndPrepare(); return; }   // 확인이 끝나면 한 번 더 눌러야 시작
   const list = p.words, label = p.label;
-  if (setWords(list) < 2) { setBookMsg('플레이할 단어가 없어요.', 'err'); return; }
+  if (setWords(list) < MIN_WORDS) { setBookMsg('플레이할 단어가 없어요.', 'err'); return; }
   store.set(NAME_KEY, name);
-  state.player = { name, ticket: p.ticket };
+  state.player = { name, ticket: p.ticket, category: categoryOf(def.id) };
   startGame(label);
 }
 [nameInputEl, pwInput].forEach((el) => el.addEventListener('keydown', (ev) => {
@@ -2328,7 +2691,7 @@ requestAnimationFrame(frame);
    WordShooter.setWords([{question, answer}, ...])  단어장 교체 (구글 시트 연동 시)
    WordShooter.setPlayer({ studentId, name })        로그인한 학생 정보 → 시작 화면 이름 칸에 채워짐 */
 window.WordShooter = {
-  version: '1.2',
+  version: '2.0',
   setWords,
   getWords: () => WORDS.map((w) => ({ question: w.question, answer: w.answer })),
   setPlayer: (p) => {
