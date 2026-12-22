@@ -1926,24 +1926,89 @@ const Boss = (()=>{
      ['#1a1c30',4,11,8,5],['#ff6bb0',7,12,2,2],['#bfe9ff',14,2,1,9],['#fff',14,2,1,2,1],[G,13,11,3,1]]
   ];
   const EY = [[5,5,4],[5,5,4],[5,5,4],[6,5,4],[5,6,4],[5,7,4]];
+  function pixelBoss(image) {
+    const W = 64, H = 96;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(image, 0, 0, W, H);
+
+    const img = g.getImageData(0, 0, W, H), d = img.data;
+    const P = [
+      [40,24,18],[58,34,24],[92,56,34],[120,80,60],      // chestnut hair
+      [12,12,16],                                        // glasses
+      [244,196,160],[222,160,124],[190,124,96],          // peach face
+      [200,24,56],[150,16,40],[240,190,50],[255,230,120],[150,100,20], // ruby/gold crown
+      [227,66,40],[170,40,28],[245,110,70],              // vermilion shirt
+      [28,36,74],[18,24,50],[48,60,110],                 // navy pants
+      [248,248,248],[200,204,212],[255,218,202],[255,190,160],[87,46,42],[70,63,74]                        // white sneakers
+    ];
+    const INK = [20, 16, 24];
+    const mask = new Uint8Array(W * H);
+
+    for (let i = 0; i < W * H; i++) {
+      const o = i * 4;
+      if (d[o + 3] < 180) { d[o + 3] = 0; continue; }
+      mask[i] = 1;
+      const r = d[o], gr = d[o + 1], b = d[o + 2];
+      let best;
+      const mx = Math.max(r, gr, b), mn = Math.min(r, gr, b);
+      if (mn > 170 && mx - mn < 28) {
+        best = (r * 3 + gr * 4 + b * 2) / 9 > 225 ? P[19] : P[20];
+      } else {
+        let bd = 1e9;
+        for (const p of P) {
+          const e = 3 * (r - p[0]) ** 2 + 4 * (gr - p[1]) ** 2 + 2 * (b - p[2]) ** 2;
+          if (e < bd) { bd = e; best = p; }
+        }
+      }
+      d[o] = best[0]; d[o + 1] = best[1]; d[o + 2] = best[2]; d[o + 3] = 255;
+    }
+
+    // exterior 1px ink contour (transparent pixels touching opaque ones)
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      if (mask[i]) continue;
+      if ((x > 0 && mask[i - 1]) || (x < W - 1 && mask[i + 1]) ||
+          (y > 0 && mask[i - W]) || (y < H - 1 && mask[i + W])) {
+        const o = i * 4;
+        d[o] = INK[0]; d[o + 1] = INK[1]; d[o + 2] = INK[2]; d[o + 3] = 255;
+      }
+    }
+
+    // black pixel "P" on right shoe, x42..44 y89..92
+    const pix = ["XXX", "X.X", "XXX", "X.."];
+    for (let r = 0; r < 4; r++) for (let q = 0; q < 3; q++) {
+      if (!mask[(89 + r) * W + 42 + q]) continue;
+      const o = ((89 + r) * W + 42 + q) * 4;
+      d[o] = d[o+1] = d[o+2] = pix[r][q] === 'X' ? 0 : 248; d[o + 3] = 255;
+    }
+
+    g.putImageData(img, 0, 0);
+    return c;
+  }
+
   const andy = new Image();
   const andyFrames = [];
   andy.onload = () => {
     // 투명한 배경에는 피격 색이 묻지 않도록 캐릭터에만 입힌다.
-    andyFrames.push(andy);
+    const base = pixelBoss(andy);
+    andyFrames.push(base);
     for (const tint of ['rgba(255,48,24,.22)', 'rgba(255,40,24,.55)']) {
       const frame = document.createElement('canvas');
-      frame.width = andy.naturalWidth;
-      frame.height = andy.naturalHeight;
+      frame.width = base.width;
+      frame.height = base.height;
       const c = frame.getContext('2d');
-      c.drawImage(andy, 0, 0);
+      c.drawImage(base, 0, 0);
       c.globalCompositeOperation = 'source-atop';
       c.fillStyle = tint;
       c.fillRect(0, 0, frame.width, frame.height);
       andyFrames.push(frame);
     }
   };
-  andy.src = 'andy-boss-pixel.png';
+  andy.src = 'andy-boss-polo.png';
   let segs = [], si = 0, hp = 0, hits = 0, t = 0, en = 0, flash = 0, shake = 0, hurt = 0, lg = 0, dead = null;
   let bolts = [], sparks = [], px = 0, py = 0;
 
@@ -2057,7 +2122,10 @@ const Boss = (()=>{
     ctx.scale(z,z); ctx.translate(-sz/2,-sz/2);
     if (k === 4 && andyFrames.length === 3) {
       const frame = andyFrames[hurt > 0 ? 2 : a ? 1 : 0];
-      ctx.drawImage(frame, 0, 0, sz, sz);
+      ctx.imageSmoothingEnabled = false;
+      const h = Math.min(sz * 1.5, L.playH * .75);
+      const w = h * frame.width / frame.height;
+      ctx.drawImage(frame, (sz-w)/2, (sz-h)/2, w, h);
     } else {
       pr(S[k],u,f);
       eyes(EY[k],u,a,k);
@@ -2066,7 +2134,8 @@ const Boss = (()=>{
     ctx.restore();
   }
   function collapse(k,g,p){
-    const h=g.sz,x=g.bx,y=g.by,n=6,sh=h/n,q=Math.max(2,h/16|0);
+    const h=k===4 ? Math.min(g.sz*1.5,L.playH*.75) : g.sz;
+    const x=g.bx,y=g.by,n=6,sh=h/n,q=Math.max(2,h/16|0);
     const top=y-h/2,e=p*p,cw=h*0.6;
     ctx.save();
     ctx.imageSmoothingEnabled=false;
