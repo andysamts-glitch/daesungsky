@@ -92,12 +92,8 @@ button{font:inherit;color:inherit}
 #ws.compact .qtext.wrap{max-height:2.6em}
 
 /* ───── 게임 무대 / 입력창 ───── */
-#bossSpace{flex:0 0 58px}
+#bossSpace{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #ws.is-title #bossSpace{display:none}
-@media(max-width:700px){#bossSpace{flex-basis:48px}}
-#ws.short #bossSpace{flex-basis:36px}
-#ws.compact #bossSpace{flex-basis:30px}
-#ws.compact.inlineBoss #bossSpace{flex-basis:0}
 #stage{flex:1;min-height:30px;position:relative}
 @media (min-width:900px) and (hover:hover) and (pointer:fine){
   #stage{width:min(94%,1600px);align-self:center}
@@ -798,7 +794,6 @@ function applyViewport() {
   ws.style.top = Math.round(top) + 'px';
   ws.classList.toggle('short', h < 600);
   ws.classList.toggle('compact', h < 430 && w > h * 1.25);
-  ws.classList.toggle('inlineBoss', h < 320 && w >= 660);
   measure();
 }
 
@@ -812,8 +807,6 @@ function measure() {
     buildStars();
   }
   const s = stageEl.getBoundingClientRect();
-  L.inlineBoss = ws.classList.contains('inlineBoss') && ws.classList.contains('compact');
-  L.bossH = L.inlineBoss ? 32 : $('bossSpace').offsetHeight;
   const prev = L.sw ? { sx: L.sx, sy: L.sy, sw: L.sw, playH: L.playH, fs: L.fs } : null;
   L.sx = s.left - r.left; L.sy = s.top - r.top; L.sw = Math.max(60, s.width); L.sh = Math.max(30, s.height);
   let fs = clamp(11 + L.sw * 0.009, 15, 22);
@@ -840,8 +833,11 @@ function rebuildLanes() {
   // 가장 긴 단어도 글자가 작아지지 않게 줄 폭을 확보한다.
   const minW = Math.max(L.fs * 7 + 16, 8 + 0.8 * L.fs * (0.6 * maxLen + 1.2));
   // 중앙 보스 자리를 비우고, 양쪽에 같은 수의 낙하 줄을 둔다.
-  L.bossSize = Math.max(0, Math.floor(Math.min(156, L.sw * .186, L.playH * (L.playH < 180 ? .65 : .32))));
-  L.gap = state.phase === 'title' ? 0 : Math.round(1.22 * L.bossSize);
+  // 이름표와 보스를 같은 중앙 통로에 두고 낙하 경로와 분리한다.
+  L.badgeH = L.playH < 68 ? 22 : L.playH < 150 ? 30 : L.sw < 600 ? 38 : 46;
+  L.bossSize = Math.max(1, Math.floor(Math.min(156, L.sw * .21, L.playH * .5, L.playH - L.badgeH - 16)));
+  const badgeMin = clamp(L.sw * .30, 104, 186);
+  L.gap = state.phase === 'title' ? 0 : Math.min(L.sw * .36, Math.max(badgeMin, Math.ceil(1.26 * L.bossSize)));
   const side = (L.sw - L.gap) / 2;
   const n = singleMode() ? 2 : 2 * clamp(Math.floor(side / minW), 1, 4);
   L.laneW = side * 2 / n;
@@ -2011,26 +2007,37 @@ const Boss = (()=>{
   andy.src = 'andy-boss-polo.png';
   let segs = [], si = 0, hp = 0, hits = 0, t = 0, en = 0, flash = 0, shake = 0, hurt = 0, lg = 0, dead = null;
   let bolts = [], sparks = [], px = 0, py = 0;
+  let armAge = 1, tieWon = false;
+
+  function damageStage() {
+    const seg = segs[si];
+    if (!seg || hp >= seg.n) return 0;
+    return Math.min(4, Math.ceil(4 * (seg.n - hp) / (seg.n - 1)));
+  }
 
   function build(){
     const N = WORDS.length, B = HITS_PER_LEVEL, M = B*5, a = [], n = Math.min(N,M), nb = Math.ceil(n/B);
     for(let i=0;i<nb;i++) a.push({k:i<nb-1?i:4, n:i<nb-1?B:n-B*(nb-1)});
     if(N > M){
       const c = currentCrown();
-      const r = c && c.correct !== N ? Math.max(M + 1, c.correct + 1) : N;
+      // 기록을 넘기기 전까지는 마지막 체력 한 칸을 지킨다.
+      const r = c ? Math.max(M + 1, c.correct + 1) : N;
       const self = c && c.key === state.player.ticket?.key;
-      const name = !c ? '왕좌의 수호자' : (self ? '내 기록' : c.name) + ' · 정답 ' + c.correct + '개';
+      const name = !c ? '왕좌의 수호자' : (self ? '내 기록' : c.name) + ' · ' + c.correct + '개';
       // 짧은 단어장을 끝내도 더 높은 기록을 쓰러뜨린 것으로 표시하지 않는다.
-      a.push({k:5, n:r-M, name});
+      a.push({k:5, n:r-M, name, record:c?.correct});
       if(r < N) a.push({k:5, n:N-r, name:'왕좌 방어전'});
     }
     return a;
   }
-  function geo(){
-    const h = L.bossH || 40;
-    const W = L.inlineBoss ? Math.min(300, L.sw - 398) : Math.min(348, L.sw - 12);
-    const bx = L.sx + L.sw / 2, by = L.sy + L.playH / 2;
-    return { h, W, sz:L.bossSize, x:bx-W/2, top:L.sy-h, bx, by };
+  function geo(k = segs[si]?.k) {
+    const h = L.badgeH, W = Math.floor(L.gap);
+    const sz = L.bossSize, bx = L.sx + L.sw/2;
+    const body = k === 4 ? Math.min(sz * 1.5, L.playH - h - 16) : sz;
+    const space = Math.max(5, Math.round(body * .085));
+    const by = L.sy + (L.playH - h - space)/2;
+    const top = Math.round(by + body/2 + space);
+    return { h, W, sz, body, x:Math.round(bx-W/2), top, bx, by };
   }
   function spark(x,y,cols,n,sp,gr){
     for(let i=0;i<n;i++){
@@ -2042,23 +2049,39 @@ const Boss = (()=>{
     const dx = b.tx-b.x, dy = b.ty-b.y, l = Math.hypot(dx,dy)||1, w = Math.sin(p*Math.PI)*b.amp;
     px = b.x+dx*p-dy/l*w; py = b.y+dy*p+dx/l*w;
   }
+  function defeat(){
+    const g = geo();
+    dead = {k:segs[si].k, t:0};
+    spark(g.bx,g.by,PAL,56,230,1); spark(g.bx,g.by,PAL,24,90,1);
+    shake = .7; hurt = 0; si++; hp = si<segs.length ? segs[si].n : 0; en = -.45;
+    $('bossSpace').setAttribute('aria-label', label());
+  }
+
+  // 동점은 오답 수와 시간을 비교한 서버 판정이 있어야 격파된다.
+  function confirmTie(){
+    if (segs[si]?.record !== state.correct) return;
+    tieWon = true;
+    if (hp === 1) defeat();
+  }
+
   function land(b){
     spark(b.tx,b.ty,b.e?['#ff3b3b',G,'#fff']:[b.c,'#fff'],b.e?12:9,b.e?160:130);
     if(b.e) return;
     flash = .1; shake = .25;
     if(b.cr && si < segs.length){
       hurt = .7;
-      if(--hp <= 0){
-        const g = geo();
-        dead = {k:segs[si].k, t:0};
-        spark(g.bx,g.by,PAL,56,230,1); spark(g.bx,g.by,PAL,24,90,1);
-        shake = .7; hurt = 0; si++; hp = si<segs.length?segs[si].n:0; en = -.45;
+      hp--;
+      if (hp === 0 || (hp === 1 && tieWon)) {
+        defeat();
+        return;
       }
+      if (segs[si].k === 1 && damageStage() === 3) armAge = 0;
       $('bossSpace').setAttribute('aria-label', label());
     }
   }
   function reset(){
     segs = build(); si = 0; hp = segs.length?segs[0].n:0; hits = 0; en = 0;
+    armAge = 1; tieWon = false;
     $('bossSpace').setAttribute('aria-label', label());
     flash = shake = hurt = lg = 0; dead = null; bolts = []; sparks = [];
   }
@@ -2079,13 +2102,10 @@ const Boss = (()=>{
     const b = segs[si];
     return b ? (b.name || NM[b.k]) + ' · 남은 체력 ' + hp : '격파 완료';
   }
-  function count(){
-    let s = 0, c = 0;
-    for(const g of segs){ s += g.n; if(hits >= s) c++; }
-    return c;
-  }
+  function count(){ return si; }
   function update(dt){
     dt = Math.min(dt,.1); t += dt; en += dt; flash -= dt; shake -= dt; hurt -= dt; lg -= dt;
+    if (armAge < .8) armAge += dt;
     if(dead && (dead.t += dt) > .54) dead = null;
     for(let i=bolts.length-1;i>=0;i--){
       const b = bolts[i];
@@ -2112,7 +2132,121 @@ const Boss = (()=>{
       if(a){ ctx.fillStyle = '#111'; ctx.fillRect(i?x+2*u:x-u,y-2*u,u,u); ctx.fillRect(x,y-u,2*u,u); }
     }
   }
-  function sprite(k,g,sc,a){
+  const damagedRobot = S[1].filter(r => r[1] !== 1 || r[3] !== 2 || r[4] !== 4);
+  function battleDamage(k,sz,damage,phase,body){
+    if(!(damage>0)) return;
+    let X=0,Y=0,W=sz,H=sz;
+    if(k===4){H=body;W=H*2/3;X=(sz-W)/2;Y=(sz-H)/2;}
+    const sx=W/16,sy=H/16,m=(sx+sy)/2;
+    const P=(x,y)=>[X+x*sx,Y+y*sy];
+    const R=(c,x,y,w,h)=>{ctx.fillStyle=c;ctx.fillRect(X+x*sx,Y+y*sy,w*sx,h*sy);};
+    const M=(c,x,y,w,h)=>{ctx.fillStyle=c;ctx.fillRect(x*m,y*m,w*m,h*m);};
+    const rnd=n=>{const s=Math.sin(n*127.1)*43758.5;return s-Math.floor(s);};
+    const fi=Math.floor(phase*12);
+    ctx.save();
+    // 1: crossed adhesive bandage on temple / armor side
+    const B=[[10.4,3],[11.9,3.5],[11.5,4.1],[11.9,4.1],[10.6,3.3],[11.8,4.6]][k];
+    ctx.save();
+    ctx.translate(...P(B[0],B[1]));
+    if(k===4) ctx.scale(.65,.65);
+    for(const a of [.75,-.75]){
+      ctx.save();ctx.rotate(a);
+      M('#000',-2.5,-1.2,5,2.4);M('#f5bf72',-2.2,-.9,4.4,1.8);
+      for(const d of [-1.8,-1.2,1.2,1.8]) M('#c78a3a',d-.2,-.25,.5,.5);
+      ctx.restore();
+    }
+    M('#000',-1.3,-1.3,2.6,2.6);M('#fff6e0',-1,-1,2,2);M('#e2c9a0',-.3,-.3,.6,.6);
+    ctx.restore();
+    // 2: stitched jagged seam on torso / armor
+    if(damage>=2){
+      const T=[[4.8,10.8,11,14.8],[4.8,11,10.5,14.8],[9.5,10.2,12.8,13.5],[2.8,11.2,7,13.4],[5.5,8,10.3,10.8],[4.4,11.2,7.2,15.2]][k];
+      const [ax,ay]=P(T[0],T[1]),[bx,by]=P(T[2],T[3]);
+      const dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len,N=5,pts=[];
+      for(let i=0;i<=N;i++){
+        const t=i/N,j=(i===0||i===N)?0:((i & 1) ? .42 : -.42)*m;
+        pts.push([ax+dx*t+nx*j,ay+dy*t+ny*j]);
+      }
+      ctx.lineCap='square';ctx.lineJoin='round';
+      ctx.strokeStyle='#111';ctx.lineWidth=.68*m;ctx.beginPath();
+      pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+      for(const [c,w] of [['#000',Math.max(2,.78*m)],['#fff3cf',Math.max(1,.36*m)]]){
+        ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();
+        for(let i=1;i<N;i++){
+          const p=pts[i];
+          ctx.moveTo(p[0]+nx*1.08*m,p[1]+ny*1.08*m);ctx.lineTo(p[0]-nx*1.08*m,p[1]-ny*1.08*m);
+        }
+        ctx.stroke();
+      }
+    }
+    // 3: second stitched cloth patch (+ robot arm socket)
+    if(damage>=3){
+      const Q=[[10.3,11.6],[10.6,14],[4.6,4.8],[11.4,12],[5.6,12.4],[11.4,13]][k];
+      ctx.save();ctx.translate(...P(Q[0],Q[1]));ctx.rotate(.12);
+      M('#000',-1.8,-1.8,3.6,3.6);M('#ff8fc1',-1.5,-1.5,3,3);
+      for(const a of [-1.1,1.1]) for(const b of [-1.1,1.1]) M('#fff',a-.25,b-.25,.5,.5);
+      {const a=-.25; M('#fff',a,-1.35,.5,.4);M('#fff',a,.95,.5,.4);M('#fff',-1.35,a,.4,.5);M('#fff',.95,a,.4,.5);}
+      M('#ffd23f',-.4,-.4,.8,.8);
+      ctx.restore();
+      if(k===1){
+        R('#0b0e18',2.4,10.3,1.2,2.6);
+        ctx.lineWidth=.6*m;ctx.lineCap='round';
+        ctx.strokeStyle='#ff3b3b';ctx.beginPath();ctx.moveTo(...P(2.8,11));
+        ctx.lineTo(...P(1.2+Math.sin(phase*9)*.4,12.6));ctx.stroke();
+        ctx.strokeStyle='#44ffff';ctx.beginPath();ctx.moveTo(...P(2.8,11.8));
+        ctx.lineTo(...P(1.4+Math.cos(phase*8)*.4,13.4));ctx.stroke();
+        if(rnd(fi)>.25) for(let i=0;i<3;i++){
+          R(['#fff','#ffd23f','#ff6a2b'][i],.8+rnd(fi*3+i)*2.8,9.6+rnd(fi*7+i+9)*3.4,.7,.7);
+        }
+        for(let i=0;i<3;i++){
+          const tt=(phase*.7+i/3)%1,s=.8+tt*1.4;
+          R(`rgba(170,170,180,${.65*(1-tt)})`,1.6+Math.sin(tt*6+i*2)*.6,10-tt*4.6,s,s);
+        }
+      }
+    }
+    // 4: dizzy stars + sparks around head
+    if(damage>=4){
+      const ty=[1.6,1.8,1.8,1.5,2,2.2][k],s=1.15;
+      for(let i=0;i<3;i++){
+        const a=phase*4+i*Math.PI*2/3;
+        ctx.save();ctx.translate(...P(8+Math.cos(a)*5.2,ty+Math.sin(a)*1.2));
+        M('#000',-1.5*s,-.75*s,3*s,1.5*s);M('#000',-.75*s,-1.5*s,1.5*s,3*s);
+        M('#ffe433',-1.25*s,-.5*s,2.5*s,s);M('#ffe433',-.5*s,-1.25*s,s,2.5*s);
+        M('#fff',-.3*s,-.3*s,.6*s,.6*s);
+        ctx.restore();
+      }
+      if(rnd(fi+40)>.3) for(let i=0;i<2;i++){
+        R(i?'#ff6a2b':'#fff',3+rnd(fi*5+i)*10,1+rnd(fi*9+i+3)*3,.7,.7);
+      }
+    }
+    ctx.restore();
+  }
+
+  function robotDebris(g,age){
+    if(age<0||age>.8) return;
+    const sz=g.sz,u=sz/16,t=age;
+    const x=g.bx-6*u-sz*.36*t;
+    const y=g.by+4*u-sz*1.2*t+.5*sz*5.5*t*t;
+    ctx.save();
+    ctx.globalAlpha=age>.48?Math.max(0,(.8-age)/.32):1;
+    if(age<.5){
+      const fi=Math.floor(age*20);
+      for(let i=0;i<3;i++){
+        const s=Math.sin((fi*3+i)*127.1)*43758.5,r=s-Math.floor(s);
+        ctx.fillStyle=['#fff','#ffd23f','#ff6a2b'][i];
+        ctx.fillRect(x+(r-.5)*3*u,y+(((r*7)%1)-.5)*3*u,u*.8,u*.8);
+      }
+    }
+    ctx.translate(x,y);ctx.rotate(t*14);ctx.scale(1.25,1.25);
+    ctx.fillStyle='#1b2740';ctx.fillRect(-1.3*u,-2.3*u,2.6*u,4.6*u);
+    ctx.fillStyle='#9fb4c8';ctx.fillRect(-u,-2*u,2*u,4*u);
+    ctx.fillStyle='#fff';ctx.fillRect(-.7*u,-1.8*u,.5*u,3.2*u);
+    ctx.fillStyle='#ffd23f';ctx.fillRect(-u,-2*u,2*u,.8*u);
+    ctx.fillStyle='#1b2740';ctx.fillRect(-.4*u,-.2*u,.8*u,.8*u);ctx.fillRect(-.4*u,1.1*u,.8*u,.8*u);
+    ctx.fillStyle='#ff3b3b';ctx.fillRect(-.3*u,-2.6*u,.6*u,.6*u);
+    ctx.restore();
+  }
+
+  function sprite(k,g,sc,a,damage=0){
     if(sc <= 0) return;
     const sz = g.sz, u = sz/16, f = (t*3|0)&1;
     ctx.save();
@@ -2123,18 +2257,19 @@ const Boss = (()=>{
     if (k === 4 && andyFrames.length === 3) {
       const frame = andyFrames[hurt > 0 ? 2 : a ? 1 : 0];
       ctx.imageSmoothingEnabled = false;
-      const h = Math.min(sz * 1.5, L.playH * .75);
+      const h = g.body;
       const w = h * frame.width / frame.height;
       ctx.drawImage(frame, (sz-w)/2, (sz-h)/2, w, h);
     } else {
-      pr(S[k],u,f);
+      pr(k===1 && damage>=3 ? damagedRobot : S[k],u,f);
       eyes(EY[k],u,a,k);
       if(k > 3) pr(CR,u,f);
     }
+    battleDamage(k,sz,damage,t,g.body);
     ctx.restore();
   }
   function collapse(k,g,p){
-    const h=k===4 ? Math.min(g.sz*1.5,L.playH*.75) : g.sz;
+    const h=g.body;
     const x=g.bx,y=g.by,n=6,sh=h/n,q=Math.max(2,h/16|0);
     const top=y-h/2,e=p*p,cw=h*0.6;
     ctx.save();
@@ -2150,7 +2285,7 @@ const Boss = (()=>{
       ctx.beginPath();
       ctx.rect(x-h,top+i*sh,h*2,sh+1);
       ctx.clip();
-      sprite(k,g,1,true);
+      sprite(k,g,1,true,4);
       ctx.restore();
     }
     ctx.save();
@@ -2206,34 +2341,44 @@ const Boss = (()=>{
   }
   function draw(){
     if(!segs.length || state.phase === 'title') return;
-    const g = geo(), idx = Math.min(si,segs.length-1), sg = segs[idx], k = sg.k, h = g.h, x = g.x, y = g.top, W = g.W;
+    const idx = dead ? si-1 : Math.min(si,segs.length-1), sg = segs[idx], k = sg.k;
+    const g = geo(k), {h,x,top:y,W} = g;
     const over = si >= segs.length, a = !over && (hp/sg.n <= .5 || hurt > 0);
     ctx.save(); ctx.globalAlpha = 1;
-    ctx.fillStyle = 'rgba(12,8,32,.74)'; ctx.fillRect(x,y+2,W,h-4);
-    ctx.strokeStyle = k>3?G:'#ff6bb0'; ctx.lineWidth = 2; ctx.strokeRect(x+1,y+3,W-2,h-6);
+    ctx.fillStyle = 'rgba(12,8,32,.9)'; ctx.fillRect(x,y,W,h);
+    ctx.strokeStyle = k>3?G:'#ff6bb0'; ctx.lineWidth = 2; ctx.strokeRect(x+1,y+1,W-2,h-2);
     if (dead) collapse(dead.k, g, dead.t / .54);
-    if (!over && !dead) sprite(k,g,clamp(en/.24,0,1),a);
-    const tx = x+12, tw = W-24;
-    const fs = h>=54?18:h>=46?16:h>=35?14:12, ny = y+h*.33, my = y+h*.73, mh = h>=46?8:5;
-    ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.lineJoin = 'round';
+    if (!over && !dead) sprite(k,g,clamp(en/.24,0,1),a,damageStage());
+    if (armAge < .8) robotDebris(g,armAge);
+    const tight = W < 145, pad = tight ? 5 : 9;
+    const tx = x + pad, tw = W - 2*pad;
+    const fs = h < 35 ? 12 : tight ? 13 : 16;
+    const ny = y + h*.32, my = Math.round(y + h*.74), mh = h >= 38 ? 7 : 5;
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
     ctx.font = 'bold '+fs+'px '+F;
-    const tag = k === 5 ? 'CROWN' : 'BOSS ' + String(idx+1).padStart(2,'0');
-    T(sg.name||NM[k],tx,ny,k>3?G:'#fff',tw-74);
-    ctx.font = '700 '+(fs-2)+'px monospace';
-    ctx.textAlign = 'right'; T(tag,tx+tw,ny,G,70);
-    ctx.font = '700 '+(fs-3)+'px monospace';
-    const lbl = (over?0:hp)+'/'+sg.n, tl = ctx.measureText(lbl).width;
-    ctx.textAlign = 'right'; T(lbl,tx+tw,my,'#fff'); ctx.textAlign = 'left';
-    const s = Math.min(sg.n,10), f = over?0:Math.ceil(hp/sg.n*s), w = (tw-tl-6-2*(s-1))/s;
-    for(let i=0;i<s;i++){
+    const title = sg.name || NM[k];
+    T(title, g.bx, ny, k>3 ? G : '#fff', tw);
+    const remaining = over || dead ? 0 : hp;
+    ctx.font = '700 '+(tight ? 11 : 13)+'px monospace';
+    const lbl = remaining + '/' + sg.n;
+    const tl = Math.min(tw*.55, ctx.measureText(lbl).width);
+    ctx.textAlign = 'right'; T(lbl, tx+tw, my, '#fff', tl+1);
+    const barW = tw - tl - 5, steps = Math.min(sg.n, 10);
+    const w = (barW-2*(steps-1))/steps;
+    for(let i=0;i<steps;i++){
       const sx = tx+i*(w+2);
-      ctx.fillStyle = i<f?(a?'#ff3b3b':'#ff6bb0'):'#2a2147'; ctx.fillRect(sx,my-mh/2,w,mh);
-      if(i < f){ ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(sx,my-mh/2,w,mh/3); }
+      ctx.fillStyle = '#33284a'; ctx.fillRect(sx,my-mh/2,w,mh);
+      const fill = w * clamp(remaining / sg.n * steps - i, 0, 1);
+      if(fill>0) {
+        ctx.fillStyle = a ? '#ff525f' : '#ff78b8';
+        ctx.fillRect(sx,my-mh/2,fill,mh);
+        ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.fillRect(sx,my-mh/2,fill,2);
+      }
     }
     fx();
     ctx.restore();
   }
-  return {reset,hit,counter,update,draw,count,label};
+  return {reset,hit,counter,update,draw,count,label,confirmTie};
 })();
 
 function startGame(label) {
@@ -2311,6 +2456,13 @@ function beginGameOver(cleared = false) {
   stopPlayClock();
   state.playMs = Math.max(1, Math.round(state.elapsed));
   state.phase = 'over'; state.timeScale = 1;
+  const gameId = state.gameId, ticket = state.player?.ticket;
+  state.scoreReply = ticket && state.score > 0
+    ? RankingService.submitScore(ticket, state.runs, state.errorCount, state.playMs).then(res => {
+        if (gameId === state.gameId && res.crownChanged) Boss.confirmTie();
+        return res;
+      }).catch(() => null)
+    : null;
   for (const title of [goEl, document.querySelector('#overScreen .go-title')]) {
     title.textContent = cleared ? 'ALL CLEAR' : 'GAME OVER';
     title.classList.toggle('cleared', cleared);
@@ -2337,7 +2489,8 @@ async function showResults() {
   $('wrongList').innerHTML = wl.length
     ? wl.map((w) => `<li><b>${esc(w.answer)}</b><span>${esc(w.question)}</span></li>`).join('')
     : '<li class="none">틀린 단어가 없어요. 완벽해요!</li>';
-  $('battleStats').textContent = `보스 ${Boss.count()}명 격파 · 오답 ${state.errorCount}회 · ${playTime(state.playMs)}`;
+  const updateStats = () => { $('battleStats').textContent = `보스 ${Boss.count()}명 격파 · 오답 ${state.errorCount}회 · ${playTime(state.playMs)}`; };
+  updateStats();
   const rr = $('rankRes');
   {
     show('overScreen');
@@ -2349,8 +2502,10 @@ async function showResults() {
     else {
       rr.innerHTML = '순위 등록 중…';
       try {
-        const res = await RankingService.submitScore(ticket, state.runs, state.errorCount, state.playMs);
+        const res = await state.scoreReply;
+        if (!res) throw new Error('save');
         if (state.gameId !== gameId || state.phase !== 'result') return;
+        updateStats();
         const my = RankingService.getMyRanks(res.key, res.board);
         const result = crownResult(res, p.category);
         const lab = { day: '오늘', week: '이번 주', month: '이달' }, ps = Object.keys(lab);
