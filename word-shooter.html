@@ -1254,6 +1254,11 @@ function questionTick(dt) {
   if (state.qState === 'waiting') {
     state.qDelay -= dt;
     if (state.qDelay > 0) return;
+    if (Boss.finishing()) {
+      stopPlayClock();
+      return;
+    }
+    if (state.activeSince === null) state.activeSince = performance.now();
     const e = chooseTarget();
     if (e) setQuestion(e);
     else if (state.qShown !== 'wait') { state.qShown = 'wait'; setQ('다음 문제 준비 중', '· · ·', 'wait'); }
@@ -1903,7 +1908,8 @@ function stopPlayClock() {
 const Boss = (()=>{
   const F = "'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif";
   const COL = ['#44ffff','#ffd23f','#ff6bb0'], PAL = ['#fff','#ffd23f','#ff6a2b','#ff6bb0','#44ffff'];
-  const NM = ['분노의 교장 선생님','숙제 검사 로봇','시험지 대마왕','영어사전 괴물','대성학원 앤디쌤'];
+  const NM = {0:'분노의 교장 선생님', 1:'숙제 검사 로봇', 4:'대성학원 앤디쌤'};
+  const bossOrder = [0, 1, 4]; // Keep sprite IDs stable; Andy is the last regular boss even for short decks.
   const G = '#ffd23f';
   // sprite rects on a 16x16 grid: [color,x,y,w,h,frame?] (frame 0/1 = only on that anim frame)
   const CR = [[G,4,2,8,2],[G,4,0,2,2],[G,7,0,2,2],[G,10,0,2,2],['#ff3366',7,2,2,1]];
@@ -1987,12 +1993,42 @@ const Boss = (()=>{
   }
 
   const andy = new Image();
+  const portrait = new Image();
   const andyFrames = [];
-  andy.onload = () => {
-    // 투명한 배경에는 피격 색이 묻지 않도록 캐릭터에만 입힌다.
-    const base = pixelBoss(andy);
+  function prepareAndy() {
+    if (!andy.naturalWidth || !portrait.complete) return;
+    andyFrames.length = 0;
+    const pixel = pixelBoss(andy);
+    const base = document.createElement('canvas');
+    base.width = andy.naturalWidth;
+    base.height = andy.naturalHeight;
+    const g = base.getContext('2d');
+    const collar = Math.round(pixel.height * .458);
+    const cut = collar * base.height / pixel.height;
+    g.imageSmoothingEnabled = false;
+    g.drawImage(pixel,0,collar,pixel.width,pixel.height-collar,0,cut,base.width,base.height-cut);
+    g.imageSmoothingEnabled = true;
+    if (portrait.naturalWidth) {
+      // The original avatar has a circular backdrop. Clip to the hair, glasses and jaw.
+      g.save();
+      g.translate(base.width/2,cut+2);
+      g.scale(.41,.42);
+      g.translate(-291,-462);
+      g.clip(new Path2D('M166 270 L165 237 Q143 165 182 147 L194 149 C204 82 344 57 399 131 Q440 186 454 148 Q456 178 435 182 Q447 205 430 249 L426 298 Q451 288 426 363 Q418 377 407 371 C380 490 199 495 177 365 Q160 367 159 319 Q157 292 171 300 L160 287 L160 273 Z'));
+      g.drawImage(portrait,0,0);
+      g.restore();
+      g.save();
+      g.translate(98,19);g.rotate(-.23);
+      for(const [color,x,y,w,h] of CR){
+        g.fillStyle=color;
+        g.fillRect((x-8)*5,(y-2)*6,w*5,h*6);
+      }
+      g.restore();
+    } else {
+      g.drawImage(andy,0,0,base.width,cut,base.width*.06,0,base.width*.88,cut);
+    }
     andyFrames.push(base);
-    for (const tint of ['rgba(255,48,24,.22)', 'rgba(255,40,24,.55)']) {
+    for (const tint of ['rgba(255,48,24,.08)', 'rgba(255,40,24,.32)']) {
       const frame = document.createElement('canvas');
       frame.width = base.width;
       frame.height = base.height;
@@ -2003,11 +2039,17 @@ const Boss = (()=>{
       c.fillRect(0, 0, frame.width, frame.height);
       andyFrames.push(frame);
     }
-  };
+  }
+  portrait.onload = portrait.onerror = andy.onload = prepareAndy;
+  portrait.src = 'andy-avatar.png';
   andy.src = 'andy-boss-polo.png';
   let segs = [], si = 0, hp = 0, hits = 0, t = 0, en = 0, flash = 0, shake = 0, hurt = 0, lg = 0, dead = null;
   let bolts = [], sparks = [], px = 0, py = 0;
   let armAge = 1, tieWon = false;
+  const fallDuration = 1.04;
+  function finishing(){
+    return !!dead || (hp > 0 && bolts.filter(b => b.cr).length >= hp);
+  }
 
   function damageStage() {
     const seg = segs[si];
@@ -2016,8 +2058,8 @@ const Boss = (()=>{
   }
 
   function build(){
-    const N = WORDS.length, B = HITS_PER_LEVEL, M = B*5, a = [], n = Math.min(N,M), nb = Math.ceil(n/B);
-    for(let i=0;i<nb;i++) a.push({k:i<nb-1?i:4, n:i<nb-1?B:n-B*(nb-1)});
+    const N = WORDS.length, B = HITS_PER_LEVEL, M = B*bossOrder.length, a = [], n = Math.min(N,M), nb = Math.ceil(n/B);
+    for(let i=0;i<nb;i++) a.push({k:i<nb-1?bossOrder[i]:bossOrder[bossOrder.length-1], n:Math.min(B,n-i*B)});
     if(N > M){
       const c = currentCrown();
       // 기록을 넘기기 전까지는 마지막 체력 한 칸을 지킨다.
@@ -2106,7 +2148,10 @@ const Boss = (()=>{
   function update(dt){
     dt = Math.min(dt,.1); t += dt; en += dt; flash -= dt; shake -= dt; hurt -= dt; lg -= dt;
     if (armAge < .8) armAge += dt;
-    if(dead && (dead.t += dt) > .54) dead = null;
+    if(dead && (dead.t += dt) >= fallDuration){
+      dead = null;
+      en = 0;
+    }
     for(let i=bolts.length-1;i>=0;i--){
       const b = bolts[i];
       if((b.t += dt) >= b.dur){ bolts.splice(i,1); land(b); }
@@ -2178,14 +2223,31 @@ const Boss = (()=>{
         ctx.stroke();
       }
     }
-    // 3: second stitched cloth patch (+ robot arm socket)
+    // 3: wrapped arm or fractured armor
     if(damage>=3){
-      const Q=[[10.3,11.6],[10.6,14],[4.6,4.8],[11.4,12],[5.6,12.4],[11.4,13]][k];
-      ctx.save();ctx.translate(...P(Q[0],Q[1]));ctx.rotate(.12);
-      M('#000',-1.8,-1.8,3.6,3.6);M('#ff8fc1',-1.5,-1.5,3,3);
-      for(const a of [-1.1,1.1]) for(const b of [-1.1,1.1]) M('#fff',a-.25,b-.25,.5,.5);
-      {const a=-.25; M('#fff',a,-1.35,.5,.4);M('#fff',a,.95,.5,.4);M('#fff',-1.35,a,.4,.5);M('#fff',.95,a,.4,.5);}
-      M('#ffd23f',-.4,-.4,.8,.8);
+      ctx.save();
+      if(k===0 || k===4){
+        ctx.translate(...(k===4 ? P(12.25,10.1) : P(4.2,12.4)));
+        ctx.rotate(k===4 ? .6 : -.24);
+        if(k===4) ctx.scale(.63,.63);
+        M('#343340',-1.8,-2,3.6,4);
+        for(let i=-1;i<=1;i++){
+          ctx.save();ctx.translate(0,i*m*1.12);ctx.rotate(i===0 ? -.26 : .11);
+          M('#9199a6',-1.64,-.68,3.28,1.46);
+          M('#fff9ea',-1.64,-.68,3.28,1.05);
+          M('#d5d7d5',.92,-.68,.72,1.05);
+          ctx.restore();
+        }
+      }else{
+        ctx.translate(...P(10.5,12.6));
+        ctx.beginPath();
+        ctx.moveTo(m,-2.5*m);ctx.lineTo(-.6*m,-.6*m);
+        ctx.lineTo(.55*m,0);ctx.lineTo(-m,2.7*m);
+        ctx.moveTo(.55*m,0);ctx.lineTo(2*m,-.6*m);
+        ctx.lineJoin='bevel';
+        ctx.lineWidth=1.05*m;ctx.strokeStyle='#cad8eb';ctx.stroke();
+        ctx.lineWidth=.65*m;ctx.strokeStyle='#090911';ctx.stroke();
+      }
       ctx.restore();
       if(k===1){
         R('#0b0e18',2.4,10.3,1.2,2.6);
@@ -2246,77 +2308,93 @@ const Boss = (()=>{
     ctx.restore();
   }
 
-  function sprite(k,g,sc,a,damage=0){
+  const fallenPrincipal = S[0].filter(r => r[0] !== '#cc9933');
+  function sprite(k,g,sc,a,damage=0,falling=false){
     if(sc <= 0) return;
     const sz = g.sz, u = sz/16, f = (t*3|0)&1;
     ctx.save();
-    ctx.translate(g.bx+(shake>0?(Math.random()-.5)*shake*14:0), g.by+Math.sin(t*4)*sz*.03);
-    ctx.rotate(hurt>0?Math.sin(t*45)*hurt*.18:Math.sin(t*2)*.03);
+    ctx.translate(g.bx, g.by);
+    if (!falling) {
+      ctx.translate(shake>0?(Math.random()-.5)*shake*14:0, Math.sin(t*4)*sz*.03);
+      ctx.rotate(hurt>0?Math.sin(t*45)*hurt*.18:Math.sin(t*2)*.03);
+    }
     const z = sc*(1+(lg>0?lg*.6:0));
     ctx.scale(z,z); ctx.translate(-sz/2,-sz/2);
     if (k === 4 && andyFrames.length === 3) {
       const frame = andyFrames[hurt > 0 ? 2 : a ? 1 : 0];
-      ctx.imageSmoothingEnabled = false;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       const h = g.body;
       const w = h * frame.width / frame.height;
       ctx.drawImage(frame, (sz-w)/2, (sz-h)/2, w, h);
     } else {
-      pr(k===1 && damage>=3 ? damagedRobot : S[k],u,f);
+      pr(falling && k===0 ? fallenPrincipal : k===1 && damage>=3 ? damagedRobot : S[k],u,f);
       eyes(EY[k],u,a,k);
-      if(k > 3) pr(CR,u,f);
+      if(k > 3 && !falling) pr(CR,u,f);
     }
     battleDamage(k,sz,damage,t,g.body);
     ctx.restore();
   }
   function collapse(k,g,p){
-    const h=g.body;
-    const x=g.bx,y=g.by,n=6,sh=h/n,q=Math.max(2,h/16|0);
-    const top=y-h/2,e=p*p,cw=h*0.6;
-    ctx.save();
-    ctx.imageSmoothingEnabled=false;
-    for(let i=0;i<n;i++){
-      if(p>0.25&&((p*38|0)+i)%3==0)continue;
-      const s=i%2?1:-1;
-      const dx=Math.round(s*Math.sin(i*7.3+p*28)*h*0.11*p/q)*q;
-      const dy=Math.round(e*h*(0.25+i*0.1)/q)*q;
-      ctx.save();
-      ctx.globalAlpha=Math.max(0,1-e*0.9);
-      ctx.translate(dx,dy);
-      ctx.beginPath();
-      ctx.rect(x-h,top+i*sh,h*2,sh+1);
-      ctx.clip();
-      sprite(k,g,1,true,4);
-      ctx.restore();
+    const s = g.sz, h = g.body, u = s/16;
+    const fall = clamp((p-.1)/.52,0,1);
+    const after = clamp((p-.62)/.38,0,1);
+    const jump = Math.sin(fall*Math.PI);
+    const bounce = Math.abs(Math.sin(after*2*Math.PI))*(1-after);
+    const floor = g.by+h/2;
+    const scale = 1-fall*(k===4 ? .32 : .13);
+    let angle = 0, sy = scale, y = floor-s*scale*(k===4 ? .36 : .5);
+    if(k===1){
+      sy *= 1-.64*fall*fall+.13*bounce;
+      angle = .14*Math.sin(p*46)*(1-fall);
+      y = floor-s*sy*.5;
+    }else{
+      const turns = k===4 ? 2.5 : k===0 ? -.5 : .5;
+      angle = Math.PI*turns*fall + (k===0 ? .2 : -.2)*bounce;
+      y = g.by + (y-g.by)*fall - s*(.21*jump+.14*bounce);
     }
     ctx.save();
     ctx.beginPath();
-    ctx.rect(x-cw,y-h*1.4,cw*2,h*2.8);
+    ctx.rect(g.x,L.sy,g.W,g.top-L.sy);
     ctx.clip();
-    const r=h*(0.12+p*0.95),a=Math.max(0,1-p*1.15);
-    ctx.globalAlpha=a;
-    for(let j=0;j<32;j++){
-      const t=j/32*6.2832;
-      const c=Math.cos(t),s=Math.sin(t);
-      const m=Math.max(Math.abs(c),Math.abs(s));
-      const px=Math.round(x+c/m*r*0.85/q)*q;
-      const py=Math.round(y+s/m*r*0.85/q)*q;
-      ctx.fillStyle=j%3?"#fff":"#ffd23f";
-      ctx.fillRect(px,py,q,q);
-    }
-    for(let j=0;j<26;j++){
-      const t=j*2.4+k*0.7,d=r*(0.45+(j%5)*0.22);
-      const px=Math.round((x+Math.cos(t)*d)/q)*q;
-      const py=Math.round((y+Math.sin(t)*d+e*h*0.35)/q)*q;
-      ctx.fillStyle=j%2?"#ff5a3c":"#fff4a8";
-      ctx.fillRect(px,py,q,q);
-    }
-    if(p<0.22){
-      ctx.globalAlpha=1-p/0.22;
-      ctx.fillStyle="#fff";
-      ctx.fillRect(x-cw,y-q,cw*2,q*2);
-      ctx.fillRect(x-q,y-h*0.7,q*2,h*1.4);
-    }
+    ctx.globalAlpha = clamp((1-p)/.18,0,1);
+    ctx.save();
+    ctx.translate(g.bx,y); ctx.rotate(angle); ctx.scale(scale,sy);
+    sprite(k,{...g,bx:0,by:0},1,true,3,true);
     ctx.restore();
+
+    // Loose parts follow separate arcs before landing beside the boss.
+    if(k!==4){
+      const pieces = k===1 ? 6 : 1;
+      for(let i=0;i<pieces;i++){
+        const dir = i%2 ? -1 : 1;
+        const x = k===5 ? .3*p : dir*(.28+.22*fall);
+        const drop = clamp((p-i*.024)/.78,0,1);
+        const start = k===5 ? -7 : k===0 ? 3 : i-3;
+        const dy = start+(6-start)*drop*drop-(k===5 ? 6 : 9-i*.6)*Math.sin(drop*Math.PI);
+        ctx.save();
+        ctx.translate(g.bx+x*s,g.by+u*dy);
+        ctx.rotate(dir*drop*Math.PI*(k===0 ? 2.5 : k===5 ? 2.17 : 4));
+        if(k===0){
+          ctx.fillStyle='#ffbf4b';ctx.fillRect(-u/2,-4*u,u,8*u);
+          ctx.fillRect(-u*1.5,-4*u,3*u,u);
+        }else if(k===5){
+          ctx.translate(-8*u,-2*u);pr(CR,u,0);
+        }else{
+          ctx.fillStyle=i%2 ? '#b9d7ed' : '#7791aa';ctx.fillRect(-u,-u,2*u,2*u);
+          ctx.fillStyle=G;ctx.fillRect(-u*.4,-u*.4,u*.8,u*.8);
+        }
+        ctx.restore();
+      }
+    }
+    if(after>0){
+      ctx.globalAlpha=1-after;
+      for(let i=0;i<14;i++){
+        const d=(i%2 ? 1 : -1)*(.14+after*(.28+.037*(i%7)));
+        ctx.fillStyle=i%3 ? '#fff' : G;
+        ctx.fillRect(g.bx+s*d,floor-u*(1+(i%5)*Math.sin(after*Math.PI)),u,u);
+      }
+    }
     ctx.restore();
   }
   function T(s,x,y,c,mw=320){
@@ -2347,7 +2425,7 @@ const Boss = (()=>{
     ctx.save(); ctx.globalAlpha = 1;
     ctx.fillStyle = 'rgba(12,8,32,.9)'; ctx.fillRect(x,y,W,h);
     ctx.strokeStyle = k>3?G:'#ff6bb0'; ctx.lineWidth = 2; ctx.strokeRect(x+1,y+1,W-2,h-2);
-    if (dead) collapse(dead.k, g, dead.t / .54);
+    if (dead) collapse(dead.k, g, dead.t / fallDuration);
     if (!over && !dead) sprite(k,g,clamp(en/.24,0,1),a,damageStage());
     if (armAge < .8) robotDebris(g,armAge);
     const tight = W < 145, pad = tight ? 5 : 9;
@@ -2378,7 +2456,7 @@ const Boss = (()=>{
     fx();
     ctx.restore();
   }
-  return {reset,hit,counter,update,draw,count,label,confirmTie};
+  return {reset,hit,counter,update,draw,count,label,confirmTie,finishing};
 })();
 
 function startGame(label) {
@@ -2467,8 +2545,9 @@ function beginGameOver(cleared = false) {
     title.textContent = cleared ? 'ALL CLEAR' : 'GAME OVER';
     title.classList.toggle('cleared', cleared);
   }
-  setTimeout(() => { goEl.classList.add('show'); if (cleared) Sound.levelUp(); else Sound.gameOver(); }, 650);
-  setTimeout(showResults, 2400);
+  const bannerDelay = cleared ? 1550 : 650;
+  setTimeout(() => { goEl.classList.add('show'); if (cleared) Sound.levelUp(); else Sound.gameOver(); }, bannerDelay);
+  setTimeout(showResults, bannerDelay + 1750);
 }
 async function showResults() {
   goEl.classList.remove('show');
