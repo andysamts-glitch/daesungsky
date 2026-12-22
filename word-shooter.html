@@ -97,6 +97,7 @@ button{font:inherit;color:inherit}
 @media(max-width:700px){#bossSpace{flex-basis:48px}}
 #ws.short #bossSpace{flex-basis:36px}
 #ws.compact #bossSpace{flex-basis:30px}
+#ws.compact.inlineBoss #bossSpace{flex-basis:0}
 #stage{flex:1;min-height:30px;position:relative}
 @media (min-width:900px) and (hover:hover) and (pointer:fine){
   #stage{width:min(94%,1600px);align-self:center}
@@ -797,6 +798,7 @@ function applyViewport() {
   ws.style.top = Math.round(top) + 'px';
   ws.classList.toggle('short', h < 600);
   ws.classList.toggle('compact', h < 430 && w > h * 1.25);
+  ws.classList.toggle('inlineBoss', h < 320 && w >= 660);
   measure();
 }
 
@@ -810,7 +812,8 @@ function measure() {
     buildStars();
   }
   const s = stageEl.getBoundingClientRect();
-  L.bossH = $('bossSpace').offsetHeight;
+  L.inlineBoss = ws.classList.contains('inlineBoss') && ws.classList.contains('compact');
+  L.bossH = L.inlineBoss ? 32 : $('bossSpace').offsetHeight;
   const prev = L.sw ? { sx: L.sx, sy: L.sy, sw: L.sw, playH: L.playH, fs: L.fs } : null;
   L.sx = s.left - r.left; L.sy = s.top - r.top; L.sw = Math.max(60, s.width); L.sh = Math.max(30, s.height);
   let fs = clamp(11 + L.sw * 0.009, 15, 22);
@@ -837,7 +840,7 @@ function rebuildLanes() {
   // 가장 긴 단어도 글자가 작아지지 않게 줄 폭을 확보한다.
   const minW = Math.max(L.fs * 7 + 16, 8 + 0.8 * L.fs * (0.6 * maxLen + 1.2));
   // 중앙 보스 자리를 비우고, 양쪽에 같은 수의 낙하 줄을 둔다.
-  L.bossSize = Math.max(0, Math.floor(Math.min(156, L.sw * .186, L.playH * .32)));
+  L.bossSize = Math.max(0, Math.floor(Math.min(156, L.sw * .186, L.playH * (L.playH < 180 ? .65 : .32))));
   L.gap = state.phase === 'title' ? 0 : Math.round(1.22 * L.bossSize);
   const side = (L.sw - L.gap) / 2;
   const n = singleMode() ? 2 : 2 * clamp(Math.floor(side / minW), 1, 4);
@@ -1942,7 +1945,8 @@ const Boss = (()=>{
     return a;
   }
   function geo(){
-    const h = L.bossH || 40, W = Math.min(348, L.sw - 12);
+    const h = L.bossH || 40;
+    const W = L.inlineBoss ? Math.min(300, L.sw - 398) : Math.min(348, L.sw - 12);
     const bx = L.sx + L.sw / 2, by = L.sy + L.playH / 2;
     return { h, W, sz:L.bossSize, x:bx-W/2, top:L.sy-h, bx, by };
   }
