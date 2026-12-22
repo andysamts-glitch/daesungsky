@@ -1926,7 +1926,24 @@ const Boss = (()=>{
      ['#1a1c30',4,11,8,5],['#ff6bb0',7,12,2,2],['#bfe9ff',14,2,1,9],['#fff',14,2,1,2,1],[G,13,11,3,1]]
   ];
   const EY = [[5,5,4],[5,5,4],[5,5,4],[6,5,4],[5,6,4],[5,7,4]];
-  const img = new Image(); img.src = 'andy.jpg';
+  const andy = new Image();
+  const andyFrames = [];
+  andy.onload = () => {
+    // 투명한 배경에는 피격 색이 묻지 않도록 캐릭터에만 입힌다.
+    andyFrames.push(andy);
+    for (const tint of ['rgba(255,48,24,.22)', 'rgba(255,40,24,.55)']) {
+      const frame = document.createElement('canvas');
+      frame.width = andy.naturalWidth;
+      frame.height = andy.naturalHeight;
+      const c = frame.getContext('2d');
+      c.drawImage(andy, 0, 0);
+      c.globalCompositeOperation = 'source-atop';
+      c.fillStyle = tint;
+      c.fillRect(0, 0, frame.width, frame.height);
+      andyFrames.push(frame);
+    }
+  };
+  andy.src = 'andy-boss-pixel.png';
   let segs = [], si = 0, hp = 0, hits = 0, t = 0, en = 0, flash = 0, shake = 0, hurt = 0, lg = 0, dead = null;
   let bolts = [], sparks = [], px = 0, py = 0;
 
@@ -2038,14 +2055,14 @@ const Boss = (()=>{
     ctx.rotate(hurt>0?Math.sin(t*45)*hurt*.18:Math.sin(t*2)*.03);
     const z = sc*(1+(lg>0?lg*.6:0));
     ctx.scale(z,z); ctx.translate(-sz/2,-sz/2);
-    if(k==4 && img.complete && img.naturalWidth){
-      ctx.save(); ctx.beginPath(); ctx.arc(sz/2,sz*.58,sz*.38,0,6.283); ctx.clip();
-      ctx.drawImage(img,sz*.12,sz*.2,sz*.76,sz*.76);
-      if(hurt>0 || a){ ctx.fillStyle = 'rgba(255,30,30,'+(hurt>0?.5:.2)+')'; ctx.fillRect(0,0,sz,sz); }
-      ctx.restore();
-      ctx.strokeStyle = G; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sz/2,sz*.58,sz*.38,0,6.283); ctx.stroke();
-    } else { pr(S[k],u,f); eyes(EY[k],u,a,k); }
-    if(k > 3) pr(CR,u,f);
+    if (k === 4 && andyFrames.length === 3) {
+      const frame = andyFrames[hurt > 0 ? 2 : a ? 1 : 0];
+      ctx.drawImage(frame, 0, 0, sz, sz);
+    } else {
+      pr(S[k],u,f);
+      eyes(EY[k],u,a,k);
+      if(k > 3) pr(CR,u,f);
+    }
     ctx.restore();
   }
   function collapse(k,g,p){
