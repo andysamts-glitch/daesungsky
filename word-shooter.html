@@ -182,6 +182,11 @@ button{font:inherit;color:inherit}
 .overlay{position:absolute;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;overflow-y:auto;-webkit-overflow-scrolling:touch;
   background:rgba(3,4,14,.76);padding:calc(16px + var(--sat)) calc(12px + var(--sar)) calc(16px + var(--sab)) calc(12px + var(--sal))}
 .overlay.show{display:flex}
+#ws.celebrating #overScreen{background:transparent}
+#ws.celebrating #overScreen .panel{background:rgba(8,10,30,.23);text-shadow:0 1px 3px #000,0 0 5px #000}
+#ws.celebrating .stats div,#ws.celebrating .rankres{background:rgba(14,19,48,.43)}
+#ws.celebrating .stats span{color:#dbe1ff}
+#ws.celebrating .chip{text-shadow:none}
 #pauseModal{z-index:21} #settingsModal{z-index:23} #rankModal{z-index:24}
 .overlay.lite{background:rgba(3,4,14,.52)}
 .panel{margin:auto 0;width:min(100%,560px);background:var(--panel);padding:22px 18px 18px;position:relative;flex:none;
@@ -932,9 +937,12 @@ function drawStars() {
   ctx.globalAlpha = 1;
 }
 
-/* ───────── 효과음 (파일 없이 Web Audio로 직접 합성) ───────── */
+/* ───────── Web Audio 효과음과 한국어 피격 음성 ───────── */
 const Sound = (() => {
   let ac = null, master = null, nbuf = null;
+  let voices = null, currentVoice = null, lastCry = -1;
+  // Sample offsets and lengths in the 22050 Hz voice bank: 윽, 억, 악, 으악, 아이구, 어이쿠.
+  const clips = [[0,4414],[4414,4370],[8784,4100],[12884,6018],[18902,10724],[29626,11967]];
   function getCtx() {
     if (!settings.sound) return null;
     if (!ac) {
@@ -946,6 +954,11 @@ const Sound = (() => {
       master.connect(comp); comp.connect(ac.destination);
       nbuf = ac.createBuffer(1, Math.floor(ac.sampleRate * 1.2), ac.sampleRate);
       const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      fetch('boss-reactions.wav').then(r => {
+        if (!r.ok) throw Error('voice bank');
+        return r.arrayBuffer();
+      }).then(bytes => ac.decodeAudioData(bytes)).then(buffer => { voices = buffer; })
+        .catch(() => { /* Offline: the synthesized impact still plays. */ });
     }
     if (ac.state === 'suspended') ac.resume();
     return ac;
@@ -977,9 +990,39 @@ const Sound = (() => {
     src.connect(f); f.connect(g); g.connect(master);
     src.start(t0, Math.random() * 0.5); src.stop(t0 + dur + 0.05);
   }
+  function cry(c, k, heavy, ko) {
+    if (!voices) return;
+    const choices = (ko ? [3,4,5] : heavy ? [3,4] : [0,1,2]).filter(i => i !== lastCry);
+    lastCry = choices[Math.floor(Math.random()*choices.length)];
+    const [offset,length] = clips[lastCry];
+    const v = c.createBufferSource(), gain = c.createGain();
+    const at = c.currentTime+.043, pitch = (k===0 ? .78 : k===1 ? .89 : k===4 ? .86 : .97)*rand(.95,1.05);
+    const duration = length/22050/pitch;
+    if (currentVoice) currentVoice.stop();
+    currentVoice = v;
+    v.onended = () => { if (currentVoice === v) currentVoice = null; };
+    v.buffer = voices;
+    v.playbackRate.setValueAtTime(pitch*1.2,at);
+    v.playbackRate.exponentialRampToValueAtTime(pitch,at+duration*.35);
+    v.playbackRate.exponentialRampToValueAtTime(pitch*.74,at+duration);
+    gain.gain.value = ko ? .83 : .69;
+    v.connect(gain); gain.connect(master);
+    if (k===1) {
+      const mod = c.createOscillator(), depth = c.createGain();
+      mod.frequency.value=70; depth.gain.value=.38;
+      mod.connect(depth); depth.connect(gain.gain);
+      mod.start(at); mod.stop(at+duration+.06);
+    }
+    v.start(at,offset/22050,length/22050);
+  }
   return {
+    mute() {
+      if (master) master.gain.value = 0;
+      if (currentVoice) currentVoice.stop();
+    },
     unlock() {
       const c = getCtx(); if (!c) return;
+      master.gain.value = .5;
       try { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch (e) { /* 무시 */ }
     },
     key() { tone({ type: 'square', f0: 1500, dur: 0.022, vol: 0.03 }); },
@@ -990,9 +1033,31 @@ const Sound = (() => {
       noise({ dur: 0.14, vol: 0.12, filter: 'highpass', f0: 3200, f1: 1200 });
     },
     explode() {
-      noise({ dur: 0.5, vol: 0.42, filter: 'lowpass', f0: 4200, f1: 110 });
-      tone({ type: 'sine', f0: 170, f1: 36, dur: 0.38, vol: 0.38 });
-      tone({ type: 'square', f0: 96, f1: 40, dur: 0.26, vol: 0.07 });
+      noise({ dur:.32, vol:.37, f0:4600, f1:300 });
+      tone({ type:'sine', f0:260, f1:62, dur:.23, vol:.34 });
+      noise({ delay:.12, dur:.19, a:.13, vol:.14, filter:'bandpass', f0:650, f1:3300 });
+    },
+    impact(k,heavy,ko) {
+      const c=getCtx(); if(!c) return;
+      // A sharp crack over a low punch, separate from the word explosion.
+      noise({dur:.09,vol:.69,f0:7800,f1:1150});
+      noise({dur:.27,vol:.76,filter:'bandpass',q:1.2,f0:1500,f1:140});
+      tone({type:'sine',f0:235,f1:42,dur:ko ? .53 : .31,vol:.83});
+      tone({type:'triangle',f0:390,f1:69,dur:.22,vol:.32});
+      if(k===1) [630,1080,1670].forEach(f0=>tone({type:'sine',f0,dur:.34,vol:.14}));
+      if(ko) noise({delay:.16,dur:.78,f0:1450,f1:95,vol:.55});
+      cry(c,k,heavy,ko);
+    },
+    rocket() {
+      tone({type:'sine',f0:530,f1:1690,dur:.64,a:.38,vol:.045});
+      noise({filter:'bandpass',f0:460,f1:2800,dur:.58,a:.29,vol:.14});
+    },
+    bloom() {
+      if (!settings.sound) return;
+      noise({dur:.86,f0:4100,f1:140,vol:.58});
+      tone({type:'sine',f0:128,f1:34,dur:.82,vol:.53});
+      noise({delay:.08,dur:1.18,f0:920,f1:160,vol:.55});
+      for(let i=0;i<16;i++) noise({filter:'highpass',f0:2800,dur:rand(.055,.14),delay:rand(.09,.84),vol:rand(.065,.15)});
     },
     combo(n) {
       const base = 520 * Math.pow(1.06, Math.min(n, 12));
@@ -1583,7 +1648,11 @@ function rollScore(dt) {
   state.shownScore = diff > 0 ? Math.min(state.score, state.shownScore + Math.max(1, Math.ceil(diff * Math.min(1, dt * 12)))) : state.score;
   scoreVal.textContent = fmt6(state.shownScore);
 }
-function setMuteIcon() { btnMute.innerHTML = settings.sound ? ICONS.soundOn : ICONS.soundOff; btnMute.setAttribute('aria-label', settings.sound ? '효과음 끄기' : '효과음 켜기'); }
+function setMuteIcon() {
+  if (!settings.sound) Sound.mute();
+  btnMute.innerHTML = settings.sound ? ICONS.soundOn : ICONS.soundOff;
+  btnMute.setAttribute('aria-label', settings.sound ? '효과음 끄기' : '효과음 켜기');
+}
 function setPauseIcon(paused) { btnPause.innerHTML = paused ? ICONS.play : ICONS.pause; }
 function setSettingsIcon() {
   btnSettings.innerHTML = ICONS.gear;
@@ -1748,6 +1817,90 @@ function drawFloats() {
   }
   ctx.globalAlpha = 1;
 }
+// The fireworks use the effects canvas behind the results, never above the controls.
+const Hanabi = (() => {
+  const show = [
+    [0,.27,.28,'#ff6585'], [.48,.74,.34,'#44edff'],
+    [1.06,.48,.22,'#ffd24b'], [1.88,.17,.41,'#ab94ff'],
+    [2.05,.84,.34,'#5fffc3'], [2.37,.52,.29,'#ffca46']
+  ];
+  let start = null, fired = 0, burst = 0;
+  function stop(){
+    start = null;
+    ws.classList.remove('celebrating');
+  }
+  function play(){
+    if (reduceMotion) return;
+    start = state.time;
+    fired = burst = 0;
+    ws.classList.add('celebrating');
+  }
+  function draw(g) {
+    if(start === null) return;
+    const time=state.time-start;
+    if(state.phase!=='result' || time>4.8) { stop(); return; }
+    g.save();
+    g.globalAlpha=clamp((4.8-time)/.6,0,1);
+    g.fillStyle='#05061a';g.fillRect(0,0,L.w,L.h);
+    g.globalCompositeOperation='lighter';
+    const size=Math.min(L.w,L.h);
+    const fly=.59;
+    for(let i=0;i<show.length;i++){
+      const [delay,x,y,color]=show[i];
+      const age=time-delay, p=age-fly;
+      if(age<0 || p>1.65) continue;
+      const cx=(L.w>970 && i!==2 && i!==5 ? (x<.5 ? .15 : .85) : x)*L.w;
+      const cy=y*L.h;
+      if(i===fired){ Sound.rocket(); fired++; }
+      if(p<0){
+        const q=age/fly;
+        for(let j=0;j<16;j++){
+          const u=Math.max(0,q-j*.009);
+          g.fillStyle=j<3?'#fff6af':'#c57224';
+          g.fillRect(cx+(1-u)*(L.w*.5-cx)*.38+Math.sin(u*24)*1.8,cy+(1-u)**1.45*(L.h-cy),j<3?3:1.5,4);
+        }
+        continue;
+      }
+      if(i===burst){ Sound.bloom(); burst++; }
+      const r=size*(i===5 ? .41 : i===2 ? .31 : .255);
+      if(p<.17){
+        g.globalAlpha=1-p/.17;
+        g.fillStyle='#ffefb1';
+        g.fillRect(cx-2,cy-r*.19,4,r*.38);
+        g.fillRect(cx-r*.19,cy-2,r*.38,4);
+      }
+      g.lineWidth=Math.max(1.5,size*.0035);
+      const points=Math.min(150,Math.round(size*.18)+45);
+      for(let j=0;j<points;j++){
+        const a=j*2.39996+i, inner=j%3===0;
+        const reach=r*(inner ? .55 : 1)*(.89+.11*Math.sin(j*41));
+        const dx=Math.cos(a)*reach, dy=Math.sin(a)*reach;
+        const fade=clamp(1.36-p*(.88+.22*Math.cos(j*9)),0,1);
+        if(!fade) continue;
+        const tail=inner?'#ffa638':color;
+        const spread=1-Math.exp(-3.25*p);
+        const x1=cx+dx*spread, y1=cy+dy*spread+r*.22*p*p;
+        const prev=Math.max(0,p-.13), old=1-Math.exp(-3.25*prev);
+        g.strokeStyle=tail;
+        g.globalAlpha=.53*fade;
+        g.beginPath();g.moveTo(cx+dx*old,cy+dy*old+r*.22*prev*prev);
+        g.lineTo(x1,y1);g.stroke();
+        for(let m=4;m>=0;m--){
+          const v=Math.max(0,p-m*.06), spread=1-Math.exp(-3.25*v);
+          const px=cx+dx*spread, py=cy+dy*spread+r*.22*v*v;
+          const w=m===0?3.3:1.8;
+          g.globalAlpha=fade*(1-m*.18)*(p<.65?1:.65+.35*Math.cos(j*5+p*31));
+          g.fillStyle=m===0 && j%2===0?'#ffffe8':tail;
+          g.fillRect(Math.round(px),Math.round(py),w,w);
+        }
+      }
+      g.globalAlpha=1;
+    }
+    g.restore();
+  }
+  return {play,draw};
+})();
+
 function render() {
   const d = L.dpr;
   ctx.setTransform(d, 0, 0, d, 0, 0);
@@ -1779,6 +1932,7 @@ function render() {
     fctx.fillStyle = f.c; fctx.fillText(f.text, f.x, f.y);
   }
   fctx.globalAlpha = 1;
+  Hanabi.draw(fctx);
 }
 
 /* ───────── 업데이트 ───────── */
@@ -2092,6 +2246,7 @@ const Boss = (()=>{
   let segs = [], si = 0, hp = 0, hits = 0, t = 0, en = 0, flash = 0, shake = 0, hurt = 0, lg = 0, dead = null;
   let bolts = [], sparks = [], px = 0, py = 0;
   let armAge = 1, tieWon = false;
+  let impact = null;
   const fallDuration = 1.04;
   function finishing(){
     return !!dead || (hp > 0 && bolts.filter(b => b.cr).length >= hp);
@@ -2155,11 +2310,15 @@ const Boss = (()=>{
   function land(b){
     spark(b.tx,b.ty,b.e?['#ff3b3b',G,'#fff']:[b.c,'#fff'],b.e?12:9,b.e?160:130);
     if(b.e) return;
-    flash = .1; shake = .25;
     if(b.cr && si < segs.length){
+      flash = .055; shake = .25;
       hurt = .7;
       hp--;
-      if (hp === 0 || (hp === 1 && tieWon)) {
+      const ko = hp === 0 || (hp === 1 && tieWon);
+      const heavy = ko || b.heavy || hp===1;
+      impact = {age:0, dir:b.x < b.tx ? 1 : -1, heavy};
+      Sound.impact(segs[si].k,heavy,ko);
+      if (ko) {
         defeat();
         return;
       }
@@ -2168,6 +2327,7 @@ const Boss = (()=>{
     }
   }
   function reset(){
+    impact = null;
     segs = build(); si = 0; hp = segs.length?segs[0].n:0; hits = 0; en = 0;
     armAge = 1; tieWon = false;
     $('bossSpace').setAttribute('aria-label', label());
@@ -2178,7 +2338,7 @@ const Boss = (()=>{
     hits++;
     const g = geo(), c = state.combo|0, m = c&&c%5==0?5:c&&c%3==0?2:1;
     for(let i=0;i<m;i++) bolts.push({x:cx,y:cy,tx:g.bx,ty:g.by,t:-i*.06,dur:.3,
-      amp:m==1?(Math.random()-.5)*16:(i-(m-1)/2)*(m>4?24:20),c:COL[(hits+i)%3],cr:i==0,s:m>1?5:6});
+      amp:m==1?(Math.random()-.5)*16:(i-(m-1)/2)*(m>4?24:20),c:COL[(hits+i)%3],cr:i==0,heavy:m===5,s:m>1?5:6});
   }
   function counter(){
     if(!segs.length) return;
@@ -2194,6 +2354,7 @@ const Boss = (()=>{
   function update(dt){
     dt = Math.min(dt,.1); t += dt; en += dt; flash -= dt; shake -= dt; hurt -= dt; lg -= dt;
     if (armAge < .8) armAge += dt;
+    if (impact && (impact.age+=dt)>.34) impact=null;
     if(dead && (dead.t += dt) >= fallDuration){
       dead = null;
       en = 0;
@@ -2360,6 +2521,14 @@ const Boss = (()=>{
     const sz = g.sz, u = sz/16, f = (t*3|0)&1;
     ctx.save();
     ctx.translate(g.bx, g.by);
+    if (impact) {
+      const p=impact.age/.34;
+      const kick=Math.sin(p*Math.PI*2.2)*(1-p)**2*(impact.heavy ? 1.25 : 1);
+      const dx=Math.min(sz*.18,(g.W-sz)/2);
+      ctx.translate(impact.dir*dx*kick,-Math.min(10,sz*.09)*kick);
+      ctx.rotate(impact.dir*.24*kick);
+      ctx.scale(1-.17*kick,1+.09*kick);
+    }
     if (!falling) {
       ctx.translate(shake>0?(Math.random()-.5)*shake*14:0, Math.sin(t*4)*sz*.03);
       ctx.rotate(hurt>0?Math.sin(t*45)*hurt*.18:Math.sin(t*2)*.03);
@@ -2378,6 +2547,24 @@ const Boss = (()=>{
       if(k > 3 && !falling) pr(CR,u,f);
     }
     battleDamage(k,sz,damage,t,g.body);
+    ctx.restore();
+  }
+  function drawImpact(g){
+    if(!impact || impact.age>.23) return;
+    const p=impact.age/.23;
+    const r=g.sz*(impact.heavy ? .43 : .34);
+    ctx.save();
+    ctx.beginPath();ctx.rect(g.x,L.sy,g.W,g.top-L.sy);ctx.clip();
+    ctx.translate(g.bx-impact.dir*g.sz*.22,g.by+g.body*.07);
+    ctx.globalAlpha=(1-p)**1.5;
+    for(let i=0;i<10;i++){
+      ctx.rotate(Math.PI/5);
+      const d=r*(.18+p*.94), tip=d+r*(i%2 ? .55 : .9);
+      ctx.fillStyle = i%2 ? '#fff' : '#ffcf29';
+      ctx.beginPath();ctx.moveTo(d,-r*.095);ctx.lineTo(tip,0);ctx.lineTo(d,r*.095);ctx.fill();
+    }
+    ctx.fillStyle='#fff9d2';
+    ctx.fillRect(-r*.23,-r*.23,r*.46,r*.46);
     ctx.restore();
   }
   function collapse(k,g,p){
@@ -2473,6 +2660,7 @@ const Boss = (()=>{
     if (dead) collapse(dead.k, g, dead.t / fallDuration);
     if (!over && !dead) sprite(k,g,clamp(en/.24,0,1),a,damageStage());
     if (armAge < .8) robotDebris(g,armAge);
+    drawImpact(g);
     const tight = W < 145, pad = tight ? 5 : 9;
     const tx = x + pad, tw = W - 2*pad;
     const fs = h < 35 ? 12 : tight ? 13 : 16;
@@ -2634,6 +2822,7 @@ async function showResults() {
         const result = crownResult(res, p.category);
         const lab = { day: '오늘', week: '이번 주', month: '이달' }, ps = Object.keys(lab);
         const wins = ps.filter((k) => my[k] && my[k].rank === 1);
+        if (res.crownChanged || wins.some(k => my[k].score === res.score)) Hanabi.play();
         const parts = ps.map((k) => `${lab[k]} ` + (my[k] ? `<span class="rk">${my[k].rank}위</span>` : '10위 밖'));
         const kept = my.month && my.month.score > res.score;
         rr.innerHTML = result + `<div>통합 순위 <span class="muted">(${esc(RankingRules.maskName(p.name))})</span></div><div>${parts.join(' · ')}</div>` +
