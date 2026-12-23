@@ -2009,33 +2009,33 @@ const Boss = (()=>{
       }
     }
     const face = [
-      '..KBBKsspppppppp',
-      '..KBBsppPPPPPPPP',
-      '..KBsppPPPPPPPPP',
-      '..KBspPPPPPPPPPP',
-      '..KBspPPPPPPPPPP',
-      '..KBspPPbbbbPPPP',
-      '..KBspPbbPPPbPPP',
-      '..KBspPPPPPPPPPP',
-      '.GGGGGGGGGGGGGPP',
-      '.GggggggggggGGGG',
-      '..GGpPLLLLLPpGGG',
-      '..sGpwwKKKKwwGPP',
-      '.spGpwKKwKKKwGPP',
-      '.spsGpKKKKKKpGPP',
-      '.spsGpKBBBBKpGPp',
-      '.spppGppppppGpPp',
-      '..sspPggggggPPPs',
-      '...spPPPPPPPPPpp',
-      '...spPpppPPPPPPs',
+      '.KBBBKsspppppppp',
+      '.KBBspppPPPPPPPP',
+      '.KBsppPPPPPPPPPP',
+      '.KBspPPPPPPPPPPP',
+      '.KBspPPPPPPPPPPP',
+      '.KBspPPPbbbbPPPP',
+      '.KBspPPbbPPPbPPP',
+      '.KBspPPPPPPPPPPP',
+      'GGGGGGGGGGGGGGPP',
+      'GGggggggggggGGGG',
+      '.BGGpPLLLLLPpGGG',
+      '.ssGpwwKKKKwwGPP',
+      'sppGpwKKwKKKwGPP',
+      'spspGpKKKKKKpGPP',
+      'spspGpKBBBBKpGPp',
+      'sppppGppppppGpPp',
+      '.sspPPggggggPPPs',
+      '.spPPPPPPPPPPPpp',
+      '.spPppppPPPPPPPs',
+      '.spPPPPPPPPPPPPP',
+      '..spPPPPPPPPPPPP',
+      '..spPPPPPPPPmmmm',
       '...spPPPPPPPPPPP',
-      '....spPPPPPPPPPP',
-      '....spPPPPPPmmmm',
-      '.....spPPPPPPPPP',
-      '.....sppPPPPPPPP',
-      '......ssppPPPPPP',
-      '........sspppppp',
-      '..........ssssss'
+      '....sppPPPPPPPPP',
+      '.....ssppPPPPPPP',
+      '.......ssppppppp',
+      '.........sssssss'
     ];
     if(pose!==0){
       const eye=pose===2 ? ['PPPPPPPP','pKKPPPPP','PPPKKKPP','pKKPPPPP'] :
@@ -2057,19 +2057,28 @@ const Boss = (()=>{
       '.KBBKBBBKKKssssssssKKKBBBBBBK',
       '.KBBBBKKspppppppppppppKKBBBBK',
       '.KBBBKsppPPPPPPPPPPPPppsKBBBK',
-      '..KBBKspPPPPPPPPPPPPPPpsKBBBK'
+      '.KBBBKspPPPPPPPPPPPPPPpsKBBBBK'
     ].forEach((line,y)=>row(16,4+y,line));
     ['.....Y','Y...YLY...Y','YY.YYLYY.YY','YYYYYYYYYYY','yYYLYRYLYYy','.yyyyyyyyy'].forEach((line,y)=>row(22,y,line));
   }
   andy.onload = () => {
     const body = pixelBoss(andy);
+    // Round out the polo below the chest, keeping the collar and pants fixed.
+    const extra = [1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,2,1];
     for(let pose=0;pose<3;pose++){
       const frame = document.createElement('canvas');
       frame.width=body.width;
       frame.height=body.height;
       const g=frame.getContext('2d');
-      g.drawImage(body,0,0);
-      g.clearRect(0,0,frame.width,44);
+      g.imageSmoothingEnabled=false;
+      g.drawImage(body,0,44,64,52,0,44,64,52);
+      extra.forEach((pad,i)=>{
+        const y = 51+i;
+        g.clearRect(0,y,64,1);
+        g.drawImage(body,0,y,17,1,-pad,y,17,1);
+        g.drawImage(body,17,y,30,1,17-pad,y,30+pad*2,1);
+        g.drawImage(body,47,y,17,1,47+pad,y,17,1);
+      });
       drawAndyHead(g,pose);
       if(pose===2){
         g.globalCompositeOperation='source-atop';
@@ -2264,7 +2273,7 @@ const Boss = (()=>{
     if(damage>=3){
       ctx.save();
       if(k===0 || k===4){
-        ctx.translate(...(k===4 ? P(12.25,10.1) : P(4.2,12.4)));
+        ctx.translate(...(k===4 ? P(12.95,10.1) : P(4.2,12.4)));
         ctx.rotate(k===4 ? .6 : -.24);
         if(k===4) ctx.scale(.63,.63);
         M('#343340',-1.8,-2,3.6,4);
