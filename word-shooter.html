@@ -1997,9 +1997,9 @@ const Boss = (()=>{
   // Native 64x96 sprite. Mirror just the face; the sweep of the hair is asymmetric.
   function drawAndyHead(g,pose) {
     const colors = {
-      K:'#241b2c', B:'#472931', b:'#693d38', h:'#965b46', H:'#d88d5d',
-      s:'#d88666', p:'#ffbf92', P:'#ffdaac', L:'#fff0ce',
-      G:'#373343', g:'#777389', w:'#fff9eb', m:'#973f3a',
+      K:'#241b2c', B:'#432b30', b:'#664039', h:'#915d50', H:'#bf856e',
+      s:'#dc927c', p:'#ffc4ad', P:'#ffdac7', L:'#ffe9d9',
+      G:'#373343', g:'#646071', w:'#fff9eb', m:'#b36159',
       Y:'#ffc128', y:'#ee771b', R:'#db3137'
     };
     function row(x,y,line) {
@@ -2009,55 +2009,55 @@ const Boss = (()=>{
       }
     }
     const face = [
-      '.KBBBKsspppppppp',
-      '.KBBspppPPPPPPPP',
-      '.KBsppPPPPPPPPPP',
-      '.KBspPPPPPPPPPPP',
+      'KBBKspPPPPPPPPPP',
+      'KBBKspPPPPPPPPPP',
+      '.KBKspPPPPPPPPPP',
       '.KBspPPPPPPPPPPP',
       '.KBspPPPbbbbPPPP',
-      '.KBspPPbbPPPbPPP',
+      '.KBspPbbppppbbPP',
       '.KBspPPPPPPPPPPP',
-      'GGGGGGGGGGGGGGPP',
-      'GGggggggggggGGGG',
-      '.BGGpPLLLLLPpGGG',
-      '.ssGpwwKKKKwwGPP',
-      'sppGpwKKwKKKwGPP',
-      'spspGpKKKKKKpGPP',
-      'spspGpKBBBBKpGPp',
-      'sppppGppppppGpPp',
-      '.sspPPggggggPPPs',
-      '.spPPPPPPPPPPPpp',
-      '.spPppppPPPPPPPs',
-      '.spPPPPPPPPPPPPP',
-      '..spPPPPPPPPPPPP',
-      '..spPPPPPPPPmmmm',
+      '.KGGGGGGGGGGggPP',
+      '.GGGGggggggGGGGG',
+      '.GGGpLLLLLLppGGG',
+      '..GGpwwBBBBwwpPP',
+      '.spGpwwKwKKwwpPP',
+      '.spsppwKKKKwpPPp',
+      '.spspppKBBKpPPPP',
+      '.spsPPPPPPPPPPPP',
+      '.spsPPPPPPPPPPpL',
+      '..spPPPPPPPPPPpL',
+      '...spPPPPPPPPPps',
       '...spPPPPPPPPPPP',
-      '....sppPPPPPPPPP',
-      '.....ssppPPPPPPP',
-      '.......ssppppppp',
-      '.........sssssss'
+      '...spPPPPPPPPPPP',
+      '....spPPPPPPmmmm',
+      '....sppPPPPPpppp',
+      '.....sppPPPPPPPP',
+      '......sppPPPPPPP',
+      '.......ssppPPPPP',
+      '.........ssppppp',
+      '............ssss'
     ];
     if(pose!==0){
       const eye=pose===2 ? ['PPPPPPPP','pKKPPPPP','PPPKKKPP','pKKPPPPP'] :
         ['PPPPPPPP','PPPPPPPP','PKKKKKKP','PPPPPPPP'];
-      eye.forEach((pixels,i)=>face[11+i]=face[11+i].slice(0,5)+pixels+face[11+i].slice(13));
+      eye.forEach((pixels,i)=>face[10+i]=face[10+i].slice(0,5)+pixels+face[10+i].slice(13));
     }
     face.forEach((line,y)=>row(16,17+y,line+[...line].reverse().join('')));
     [
-      '...........KKKKKKKKKKK',
-      '........KKKbbbbbbbbbbbKK',
-      '......KKbbhhHHHHHhhhhhbbK',
-      '.....KbbhHHhhhhhhhhhhhbbbK',
-      '....KbbhhhhbbbbbbbbbhhhhbbK....K',
-      '...KKbhhbbbbBBBBBBBBbbbbhbbKKKKK',
-      '..KbKbbbbBBKKKKKKKKKBBbbbbbbbbK',
-      '.KbhbbBBKKBBBBBBBBBBKKBBbbbbBK',
-      '.KbbBBKKBBBBBBBBBBBBBBKKBBBBKK',
-      '.KbBBKBBBBBKKKKKKKKBBBBBKKKKK',
-      '.KBBKBBBKKKssssssssKKKBBBBBBK',
-      '.KBBBBKKspppppppppppppKKBBBBK',
-      '.KBBBKsppPPPPPPPPPPPPppsKBBBK',
-      '.KBBBKspPPPPPPPPPPPPPPpsKBBBBK'
+      '............KKKKKKKKKK',
+      '.........KKKbbhhhhhhbbKK',
+      '.......KKbhhhHHHHHhhhhbbKK',
+      '......KbhhHHHhhhhhhhhhhhbbK',
+      '.....KbhhHhhhhhhhhhhhhhhhhbK',
+      '....KbhhhhhbbbbbbbbbbhhhhhhbK....K',
+      '..KKKbhhhbbBBBBBBBBBBbbhhhhhbbKKKK',
+      '.KbhbbbbbBBKKKKKKKKKBBBbbbhhhhbbK',
+      '.KbhhbBBKKKBBBBBBBBBKKKBBBbbbbbK',
+      'KbhbbBKKBBBBBBBBBBBBBBKKKKBBBBK',
+      'KbbBBKKKKKssssssssssssKKKKKKKKK',
+      'KBBBKKspppppppppppppppppsKKBBBK',
+      'KBBBKspPPPPPPPPPPPPPPPPPpsKBBBK',
+      'KBBKspPPPPPPPPPPPPPPPPPPPpsKBBBK'
     ].forEach((line,y)=>row(16,4+y,line));
     ['.....Y','Y...YLY...Y','YY.YYLYY.YY','YYYYYYYYYYY','yYYLYRYLYYy','.yyyyyyyyy'].forEach((line,y)=>row(22,y,line));
   }
